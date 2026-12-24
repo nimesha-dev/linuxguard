@@ -1,0 +1,6 @@
+# Development and CI tools. Installed by GitHub Actions.
+# TODO (Phase 1): pin exact versions after the first install.
+ruff
+pytest
+pydantic
+pyyaml

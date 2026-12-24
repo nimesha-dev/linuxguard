@@ -1,0 +1,15 @@
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+# E/F = errors, I = import order, B = likely bugs, UP = modern syntax,
+# S = security checks (bandit rules, useful in a security project)
+select = ["E", "F", "I", "B", "UP", "S"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["S101"]   # plain `assert` is normal in tests
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"

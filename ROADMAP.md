@@ -1,0 +1,254 @@
+# LinuxGuard Roadmap
+
+| | |
+|---|---|
+| **Author** | Nimesha Dilrukshi |
+| **Status** | Living document. Tick boxes as work is completed. |
+| **Last updated** | 2026-12-23 |
+
+---
+
+## How to use this roadmap
+
+- The project has **10 phases** (0 to 9, plus an optional cloud phase).
+- Time estimates are guides, not deadlines. Take longer when a concept is unclear.
+- Do not start a phase until the "Done when" line of the previous phase is true.
+- Commit to Git after each meaningful step. Never push broken code just to keep a streak.
+
+**Overall plan:** about 8 to 10 weeks, around 2 to 3 hours per day.
+
+---
+
+## Phase 0: Design documents (2 to 3 days, no code)
+
+**Goal:** Decide what to build and why, before writing code.
+
+- [ ] Choose the VM tool (VirtualBox or Multipass) and decide to do eBPF work only in the VM. **VM tool chosen:** `__________`
+- [ ] Read about Falco, Tracee, Tetragon, Sigma, ECS and MITRE ATT&CK
+- [ ] Complete `docs/research-notes.md` in my own words
+- [x] Write `docs/threat-model.md`
+- [x] Write `docs/scope.md`
+- [x] Write `docs/event-schema.md`
+- [x] Write `docs/architecture.md` with the diagram
+- [x] Write `docs/test-plan.md`
+- [x] Create `ROADMAP.md`
+- [x] Add `docs/README.md`, `docs/glossary.md`, `SECURITY.md`, `CHANGELOG.md`, `results/README.md`
+- [ ] Review the drafted severity reason for each of R1 to R5 and rewrite it in my own words
+- [ ] Verify the ATT&CK IDs on the official website (an AI pre-check was done on 2026-12-23, but I must read each page myself and record the date in `docs/threat-model.md`)
+
+**Done when:** every box in the Phase 0 review checklist (end of this file) is ticked.
+
+---
+
+## Phase 1: Setup and tooling (3 to 4 days)
+
+**Goal:** A working development environment and a professional repository skeleton.
+
+- [ ] Create the Ubuntu VM and take a clean snapshot
+- [ ] Run the checks: `uname -r`, `uname -m`, `ls -lh /sys/kernel/btf/vmlinux`, `git --version`, `gcc --version`, `clang --version`, `bpftool version`
+- [ ] Install missing tools (clang, llvm, libbpf development files, bpftool, make)
+- [ ] Create the GitHub repository `linuxguard`
+- [ ] Create the folder structure from `docs/architecture.md`
+- [ ] Review the provided skeleton files (`.gitignore`, `LICENSE`, `README.md`, `.env.example`, `Makefile`, `pyproject.toml`, `SECURITY.md`, `CHANGELOG.md`). Understand every line before committing.
+- [ ] Create a Python virtual environment, install dependencies, then pin exact versions in `requirements.txt` and `requirements-dev.txt`
+- [ ] Add `ruff` and `pytest`. A first test (`tests/test_repo_structure.py`) is provided. Run `make check`.
+- [ ] Add the provided GitHub Actions workflow (`.github/workflows/ci.yml`) and fix anything it reports
+- [ ] Make the first commit and push. Confirm the CI check turns green.
+
+**Done when:** the repository is on GitHub, CI passes, and every required tool prints its version in the VM.
+
+---
+
+## Phase 2: Linux fundamentals (about 1 week)
+
+**Goal:** Understand what LinuxGuard will observe.
+
+- [ ] Learn processes, PID, PPID, `fork` and `execve`
+- [ ] Learn users, root, permissions and `sudo`
+- [ ] Learn `/proc`, `/tmp`, `/etc`, `/var/log`
+- [ ] Learn system calls. Use `strace` to watch `ls` and `cat`
+- [ ] Practice: `ps aux`, `top`, `pstree -p`, `id`, `ls -l`
+- [ ] Write a small `psutil` script that lists PID, name, user and PPID
+- [ ] Write `docs/linux-fundamentals.md` in my own words
+
+**Done when:** I can explain what happens, step by step, when I type `ls` in a terminal.
+
+---
+
+## Phase 3: C and eBPF fundamentals (about 1 to 2 weeks)
+
+**Goal:** Read, build and run a real eBPF program.
+
+- [ ] Learn C basics: variables, functions, structs, pointers, arrays, compiling with `gcc` and `make`
+- [ ] Write and run a small C program that uses a struct and a pointer
+- [ ] Learn eBPF concepts: verifier, maps, helpers, program types, tracepoints, ring buffers
+- [ ] Learn libbpf, CO-RE and BTF
+- [ ] Clone `libbpf-bootstrap`. Build and run the `bootstrap` example
+- [ ] Explain every line of that example in my notes
+- [ ] Use `bpftool` to list loaded programs and maps
+- [ ] Write `docs/ebpf-fundamentals.md` in my own words
+
+**Done when:** I can explain every line of one libbpf example and what the verifier and ring buffer do.
+
+---
+
+## Phase 4: Process monitoring (about 1 week)
+
+**Goal:** First real LinuxGuard component. Capture process execution.
+
+- [ ] Write `agent/ebpf/process_monitor.bpf.c` using `sched:sched_process_exec`
+- [ ] Write the single C loader (`linuxguard-loader`) that reads the ring buffer and prints one JSON line per event
+- [ ] Write the Python collector that reads the lines, adds timestamp, host and event ID, and validates the schema
+- [ ] Test by running `ls`, `sleep 10`, `python3 --version` and `bash`
+- [ ] Write pytest tests for schema validation
+- [ ] Write `docs/process-monitoring.md` with screenshots
+
+**Done when:** running a command in one terminal shows a correct event in the collector within about a second.
+
+---
+
+## Phase 5: File and network monitoring (about 1 week)
+
+**Goal:** Extend the agent to files and network connections.
+
+- [ ] Confirm the tracepoints exist on my kernel
+- [ ] Extend the same loader binary to load the file and network programs
+- [ ] Add `file_open` and `file_delete` events (start with a test folder only)
+- [ ] Add `net_connect` events for IPv4 and IPv6
+- [ ] Decode file flags into `read`, `write` or `read_write`
+- [ ] Record `event.outcome = unknown` for syscall-entry events
+- [ ] Add a dropped-event counter
+- [ ] Test with the lab folder and a local HTTP server
+- [ ] Write `docs/file-monitoring.md` and `docs/network-monitoring.md`
+
+**Done when:** the lab file actions and a local `curl` produce correct file and network events.
+
+---
+
+## Phase 6: Detection engine (about 1 week)
+
+**Goal:** Turn events into meaningful alerts.
+
+- [ ] Write the YAML rule loader
+- [ ] Implement rules R1 to R4 as YAML files
+- [ ] Implement correlation rule R5 with a time window
+- [ ] Assign severity and write the reason for each rule
+- [ ] Add ATT&CK tags to each rule
+- [ ] Write pytest tests: at least one match and one near-miss per rule
+- [ ] Build the attack-simulation lab in `lab/` (scenarios S1 to S5)
+- [ ] Run the negative tests (N1 to N7) and record false positives
+- [ ] Write `docs/detection-rules.md`
+
+**Done when:** each rule fires on its scenario and normal commands do not produce High alerts.
+
+---
+
+## Phase 7: Server, database, API and dashboard (about 1 to 2 weeks)
+
+**Goal:** A complete application.
+
+- [ ] Design PostgreSQL tables: `events`, `alerts`, `rules`, `incidents`
+- [ ] Use SQLAlchemy and Alembic migrations
+- [ ] Build FastAPI endpoints with API-token authentication
+- [ ] Connect the collector to the API
+- [ ] Build the Streamlit pages: Overview, Process, File, Network, Alerts, Investigation
+- [ ] Write the `Dockerfile` files and `docker-compose.yml`
+- [ ] Add API tests with pytest
+- [ ] Take dashboard screenshots
+
+**Done when:** `docker compose up` starts the server, the agent sends events, and I can see and update an alert in the dashboard.
+
+---
+
+## Phase 8: Evaluation (about 1 week)
+
+**Goal:** Prove it works with measured results.
+
+- [ ] Fill in the test environment record
+- [ ] Run scenarios S1 to S5 ten times each
+- [ ] Run the 30-minute baseline workload and count false positives
+- [ ] Measure CPU, memory, latency, throughput and dropped events with and without the agent
+- [ ] Optional: run a stress test to find where events start dropping
+- [ ] Fill in the results tables in `docs/test-plan.md`
+- [ ] Write `docs/testing.md` and `docs/performance-evaluation.md`
+- [ ] Check success criteria SC1 to SC8 honestly
+
+**Done when:** every success criterion has a measured result recorded, whether met or not.
+
+---
+
+## Phase 9: Polish and release (about 3 to 5 days)
+
+**Goal:** Make the project easy to present.
+
+- [ ] Write the full README: overview, problem, architecture diagram, install, usage, screenshots, results, limitations, future work
+- [ ] Add the `Makefile` shortcuts
+- [ ] Review all docs for clarity and consistency
+- [ ] Record a 3 to 5 minute demo video
+- [ ] Remove secrets and check `.gitignore`
+- [ ] Tag the release `v1.0`
+- [ ] Practise a 2-minute and a 10-minute explanation of the project
+
+**Done when:** a stranger can follow the README on a fresh VM and see the demo scenarios work.
+
+---
+
+## Phase 10 (optional): Cloud deployment
+
+**Goal:** Show the real agent-to-central-server model.
+
+- [ ] Run the server (Docker Compose) on a small cloud VM
+- [ ] Add TLS and restrict access with a firewall
+- [ ] Point the collector to the cloud server
+- [ ] Document the setup and costs
+- [ ] Shut down or delete cloud resources when done
+
+**Done when:** events from my VM appear in the cloud dashboard securely.
+
+---
+
+## Phase 0 review checklist
+
+Tick every box before moving to Phase 1.
+
+### Decisions
+
+- [ ] I decided to do all eBPF work in a VM
+- [ ] I know the project goal in one sentence
+
+### Documents
+
+- [ ] `docs/research-notes.md` is filled in, in my own words
+- [x] `docs/threat-model.md` exists
+- [x] `docs/scope.md` exists
+- [x] `docs/event-schema.md` exists
+- [x] `docs/architecture.md` exists
+- [x] `docs/test-plan.md` exists
+- [x] `ROADMAP.md` exists
+- [x] `docs/README.md` and `SECURITY.md` exist
+- [ ] Every ATT&CK ID in `docs/threat-model.md` has a Verified date and URL
+- [ ] Every rule R1 to R5 has a severity and a severity reason in my own words
+
+### Understanding
+
+- [ ] I can explain in two sentences what LinuxGuard detects and what it does not
+- [ ] Each of my five rules has a severity, a reason and an ATT&CK mapping
+- [ ] I can explain why the system has an agent and a server
+- [ ] I can explain why the C loader prints JSON for Python to read
+- [ ] I can explain why `openat` shows an attempt and not a result
+- [ ] I can name three limitations of my design
+
+### Repository
+
+- [ ] All documents are committed and pushed to GitHub
+
+---
+
+## Progress log
+
+Add one short line each time you finish something.
+
+| Date | What I finished | What I learned |
+|---|---|---|
+| 2026-12-23 | Phase 0 drafts created (6 documents and the roadmap). Skeleton files drafted. ATT&CK IDs pre-checked. | Structure of a threat model, an event schema and a test plan |
+| | | |

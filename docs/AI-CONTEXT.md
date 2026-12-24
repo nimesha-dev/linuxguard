@@ -1,0 +1,97 @@
+# LinuxGuard: AI Context Brief
+
+**Purpose:** give any AI assistant the full picture of this project in one read, so it can continue from where I stopped without re-explaining everything.
+**Keep it current:** update section 4 (status) at the end of every work session.
+**Last updated:** 2026-12-23
+
+---
+
+## 1. Who I am and what I am building
+
+- **Me:** Nimesha Dilrukshi, a cybersecurity student, new to eBPF, C and Linux runtime security. GitHub: `nimesha-dev`.
+- **Project:** LinuxGuard, an eBPF-based Linux runtime threat detection prototype for my internship portfolio. It must be industry-style, honest and measured.
+- **One sentence:** LinuxGuard watches kernel events on one Ubuntu host, decides which look suspicious using YAML rules, stores alerts in a database, and shows them in a dashboard.
+- **My machine:** Dell Inspiron 3576, 11 GB RAM, Ubuntu 26.04 on the host, Python 3.14.4 on the host, TPM 2.0 present (not used in v1). eBPF work will be done in an Ubuntu VM (tool not chosen yet: VirtualBox or Multipass).
+- **Not yet checked:** kernel version, BTF support, whether clang, bpftool and libbpf are installed.
+
+## 2. Architecture in one line
+
+`kernel event → eBPF program (C) → ring buffer → C loader (prints JSON lines) → Python collector → HTTPS → FastAPI → detection engine → PostgreSQL → Streamlit dashboard`
+
+- **Agent** (on the monitored VM): eBPF programs, one C loader binary `linuxguard-loader`, Python collector.
+- **Server** (Docker Compose): FastAPI, detection engine, PostgreSQL, Streamlit.
+
+## 3. Decisions already made (do not change without discussing)
+
+| Area | Decision |
+|---|---|
+| Scope | One host, observe only. No blocking, no TPM, no ML, no Kubernetes in v1. |
+| eBPF | libbpf + CO-RE in C. Tracepoints first: `sched_process_exec`, and syscall tracepoints for `openat`, `unlinkat`, `connect`. |
+| Loader | **One** C binary loads all eBPF programs and prints one JSON line per event. |
+| Event format | ECS-style names, `schema_version: 1`, `event.outcome = unknown` for syscall-entry events. |
+| Rules | Five YAML rules R1 to R5 (see `threat-model.md`), Sigma-inspired, each with severity, severity reason, ATT&CK tag, false positives. |
+| IDs | Rules `R1` to `R5`, alerts `LG-######`, events UUID, scenarios `S1`-`S5` and `N1`-`N7`, success criteria `SC1`-`SC8`. |
+| Server stack | FastAPI, SQLAlchemy and Alembic, PostgreSQL, Streamlit, Docker Compose. Python 3.12 pinned in Docker. |
+| Auth | API token. TLS when the server is off-host. mTLS is future work. |
+| Quality | pytest, ruff (with security rules), GitHub Actions, Makefile, Keep-a-Changelog. |
+| Evidence | All results saved under `results/` per `results/README.md`. Numbers are measured, never invented. |
+
+## 4. Current status (update every session)
+
+| Item | Status |
+|---|---|
+| Phase | **Phase 0 (design) nearly finished. Phase 1 (setup) not started.** |
+| Done | Threat model, scope, event schema, architecture, test plan, roadmap, repo skeleton, CI config, glossary, index, SECURITY, CHANGELOG |
+| Open (mine) | Fill `docs/research-notes.md` in my own words; decide ATT&CK mapping for R1 and R4; rewrite severity reasons in my own words; choose VM tool; put my email in `SECURITY.md` |
+| Next | Phase 1: create VM, run the check commands, install tools, create the GitHub repo, push, confirm CI is green |
+| Check commands for the VM | `uname -r`, `uname -m`, `ls -lh /sys/kernel/btf/vmlinux`, `git --version`, `gcc --version`, `clang --version`, `bpftool version` |
+| Known unknowns | Package versions (requirements are unpinned), Python 3.14 compatibility, which tracepoints exist on my kernel |
+
+## 5. Files in the repository and what they contain
+
+| File | Contains |
+|---|---|
+| `README.md` | Overview, status table |
+| `ROADMAP.md` | 10 phases as checklists, Phase 0 review, progress log |
+| `docs/threat-model.md` | Assets, attacker, rules R1 to R5, ATT&CK verification log, severity reasons, limitations |
+| `docs/scope.md` | In and out of scope, success criteria SC1 to SC8, definition of done |
+| `docs/event-schema.md` | Event, alert and rule formats, ID conventions |
+| `docs/architecture.md` | Components, data flow, design decisions, deployment |
+| `docs/test-plan.md` | Scenarios, negative tests, performance method, results tables |
+| `docs/research-notes.md` | Notes on Falco, Tracee, Tetragon, Sigma, ECS, ATT&CK (unfinished) |
+| `docs/glossary.md` | Master glossary |
+| `results/README.md` | How to save test evidence |
+
+## 6. How the AI should help me
+
+1. **Teach, do not just hand over answers.** Explain every command and every line of code in simple language. I must be able to explain it in an interview.
+2. **One step at a time.** Give a small step, wait for my output, then continue.
+3. **Do not write my learning notes.** `research-notes.md`, `linux-fundamentals.md` and `ebpf-fundamentals.md` must be in my own words. Help me with questions, quizzes and feedback instead.
+4. **Never invent numbers or facts.** Measurements come from my runs. Say "I am not sure, check the official documentation" when unsure.
+5. **Check versions and kernel support** against official documentation before giving install commands. My Python and Ubuntu versions are very new.
+6. **Safety first.** Work in the VM. Take a snapshot before eBPF experiments. Only harmless test scripts. Never advise testing on systems I do not own.
+7. **Keep documents consistent.** If a decision changes, tell me which files to update and what to change.
+8. **Stay within scope.** Put new ideas in the "later extras" list in `scope.md`.
+9. **Be honest.** Point out weaknesses and limitations. Honest scope is a strength.
+
+## 7. Starter prompt (paste this at the start of a new AI chat)
+
+```text
+I am building a portfolio project called LinuxGuard (an eBPF-based Linux runtime
+threat detection system). I am a beginner. I have attached my project context
+(docs/AI-CONTEXT.md and the design documents).
+
+Please read them first. Then help me with: <WRITE TODAY'S TASK HERE>.
+
+Rules: explain everything in simple language, give one step at a time, wait for
+my terminal output, do not write my learning notes for me, do not invent
+numbers, and tell me if a step could be unsafe for my system.
+```
+
+## 8. Tips for working with AI on this project
+
+- **Attach files, not zip files.** Upload the `.md` files, or the single bundle file, or paste text.
+- **For code help, share only what is needed:** the one file you are editing, the exact error message, and the output of the command that failed.
+- **Always share real outputs** (copy the terminal text). Do not describe them from memory.
+- **End each session** by asking the AI for a 5-line summary, then paste it into section 4 and the `ROADMAP.md` progress log.
+- **Verify before committing:** run `make check` and read every line you are about to commit.

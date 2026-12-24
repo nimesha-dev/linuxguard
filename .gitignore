@@ -1,0 +1,45 @@
+# ---- Secrets (never commit these) ----
+.env
+*.pem
+*.key
+secrets/
+
+# ---- Python ----
+.venv/
+venv/
+__pycache__/
+*.pyc
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+
+# ---- C / eBPF build output ----
+build/
+*.o
+*.skel.h
+*.bpf.o
+vmlinux.h
+agent/loader/linuxguard-loader
+
+# ---- Logs and local data ----
+*.log
+logs/
+pgdata/
+
+# ---- Editors and OS ----
+.idea/
+.vscode/
+*.swp
+.DS_Store
+
+# ---- Virtual machine files ----
+*.vdi
+*.vmdk
+*.qcow2
+*.ova
+
+# ---- The example file is safe to commit (it contains no real secrets) ----
+!.env.example
