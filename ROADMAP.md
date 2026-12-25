@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Author** | Nimesha Dilrukshi |
-| **Status** | Phase 0-2 complete. Phase 3 (C and eBPF fundamentals) complete. Phase 4 (process monitor) next. |
+| **Status** | Phase 0-3 complete. Phase 4 (process monitor) complete. Phase 5 (file and network monitoring) next. |
 | **Last updated** | 2026-12-26 |
 
 ---
@@ -96,12 +96,12 @@
 
 **Goal:** First real LinuxGuard component. Capture process execution.
 
-- [ ] Write `agent/ebpf/process_monitor.bpf.c` using `sched:sched_process_exec`
-- [ ] Write the single C loader (`linuxguard-loader`) that reads the ring buffer and prints one JSON line per event
-- [ ] Write the Python collector that reads the lines, adds timestamp, host and event ID, and validates the schema
-- [ ] Test by running `ls`, `sleep 10`, `python3 --version` and `bash`
-- [ ] Write pytest tests for schema validation
-- [ ] Write `docs/process-monitoring.md` with screenshots
+- [x] Write `agent/ebpf/process_monitor.bpf.c` using `sched:sched_process_exec`
+- [x] Write the single C loader (`linuxguard-loader`) that reads the ring buffer and prints one JSON line per event
+- [x] Write the Python collector that reads the lines, adds timestamp, host and event ID, and validates the schema
+- [x] Test by running `ls`, `sleep 10`, `python3 --version` and `bash`
+- [x] Write pytest tests for schema validation
+- [x] Write `docs/process-monitoring.md` with screenshots (screenshots: TODO for user, real outputs recorded)
 
 **Done when:** running a command in one terminal shows a correct event in the collector within about a second.
 

@@ -114,6 +114,88 @@ multipass exec linuxguard-vm -- sudo bpftool map list
 multipass exec linuxguard-vm -- bash -lc 'pgrep -a bootstrap || echo stopped'
 ```
 
----
+## Phase 4: Process monitor (2026-12-26)
 
-*(Next section: Phase 4 — process monitor, the first real LinuxGuard component.)*
+**Summary:** Shipped the first real LinuxGuard component end to end in
+the VM. Read the actual `sched:sched_process_exec` tracepoint format
+before writing code (`__data_loc filename` at offset 8, `pid` at 12) and
+confirmed the matching struct in a freshly generated `vmlinux.h`
+(`u32 __data_loc_filename`). The BPF program reserves a
+`struct process_event` on a 256 KiB ring buffer, fills pid/ppid/uid
+from current-task helpers, comm via `bpf_get_current_comm`, filename via
+`bpf_probe_read_str` at the `__data_loc` offset. The C loader opens the
+`.bpf.o` at runtime (no skeleton regeneration), attaches with
+`bpf_program__attach_tracepoint`, drains the ring buffer, and prints
+manually-escaped JSON lines. The pydantic collector enriches each line
+(UUID `event_id`, boot-offset timestamp in ISO 8601 UTC, host from
+`/etc/hostname`, best-effort parent name from `/proc`), validates
+against `docs/event-schema.md`, and supports `--stdin` plus a Phase 7
+`--server-url` batch/POST stub. Built clean with `-Wall -Wextra`, ran
+the roadmap test sequence (`ls`, `sleep 10`, `python3 --version`,
+`bash`), verified the 10.005 s gap between the `sleep` and `python3`
+events, and confirmed clean SIGTERM shutdown (exit 0, no stray
+processes). Two bugs found and fixed along the way: the loader first
+assigned the `bpf_link *` return of `attach_tracepoint` to an `int`
+(fixed with `libbpf_get_error` + `bpf_link__destroy`), and a blocking
+`readline()` ignored SIGTERM (fixed with `select()` + 0.5 s timeout).
+A separate experiment-script bug (`cd … && python … &` made `$!` the
+subshell, so `kill` orphaned Python) taught me to background single
+commands, not `&&` lists.
+
+**Self-quiz:**
+
+1. **Why does the BPF program read the filename with
+   `ctx->__data_loc_filename & 0xFFFF` instead of a normal struct field?**
+   **Answer:** `__data_loc` is a tracepoint convention: the 32-bit field
+   stores `(byte_offset << 16) | length` of a variable-length string
+   that lives later in the same record. Masking with `0xFFFF` extracts
+   the offset; `(void *)ctx + offset` then points at the string for
+   `bpf_probe_read_str`. A plain field would only work for fixed-size
+   types.
+
+2. **Why do pid, ppid and uid come from helpers (`bpf_get_current_pid_tgid`,
+   `BPF_CORE_READ(task, real_parent, tgid)`, `bpf_get_current_uid_gid`)
+   even though the tracepoint record has a `pid` field?**
+   **Answer:** At `sched_process_exec` the current task *is* the new
+   process, so the helpers are authoritative and cheaper than parsing
+   ctx fields; they also give ppid and uid, which the tracepoint format
+   does not carry at all. The ctx `pid` field would only duplicate what
+   `bpf_get_current_pid_tgid() >> 32` already returns.
+
+3. **What exactly does `timestamp = boot_offset + ktime_ns` mean, and
+   why capture `boot_offset` only once?**
+   **Answer:** `ktime_ns` is nanoseconds since the kernel time epoch
+   (CLOCK_MONOTONIC/boot); `boot_offset = time.time() -
+   clock_gettime(CLOCK_BOOTTIME)` converts that epoch into Unix wall
+   clock at collector start. It is constant for the run, so computing
+   it once keeps all events consistent; recomputing per event would let
+   NTP steps make timestamps jump non-monotonically.
+
+4. **Why does `process.parent.name` come back `null` in the `--stdin`
+   demo while live events show `{"name":"bash"}`?**
+   **Answer:** It is best effort: the collector reads
+   `/proc/<ppid>/comm`, which only exists while that process is alive.
+   In the offline demo the parent (pid 7817) had already exited, so the
+   lookup fails and the optional field stays null — schema-valid,
+   honestly degraded.
+
+5. **What happens if the ring buffer fills up?**
+   **Answer:** `bpf_ringbuf_reserve()` returns NULL and the program
+   returns 0 — the event is silently dropped because BPF code must
+   never block in kernel context. That is why Phase 5 adds a
+   dropped-event counter: without it we could not tell "no attacks"
+   from "we lost the evidence".
+
+**Demo commands (real outputs in `docs/process-monitoring.md`):**
+
+```bash
+# in the VM
+sudo bpftool btf dump file /sys/kernel/btf/vmlinux format c > agent/ebpf/vmlinux.h
+make -C agent
+python -m agent.collector.collector          # terminal A (spawns sudo loader)
+ls; sleep 10; python3 --version; bash        # terminal B
+sudo bpftool prog show name handle_exec      # while attached
+python -m agent.collector.collector --stdin < /tmp/raw.json   # offline replay
+make check                                   # host: ruff + 11 tests green
+```
+

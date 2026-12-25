@@ -40,10 +40,10 @@
 
 | Item | Status |
 |---|---|
-| Phase | **Phase 0-3 complete. Phase 4 (process monitor — first real eBPF component) next.** |
-| Done | Design docs, repo skeleton, CI green, Linux fundamentals, C struct/pointer practice, libbpf-bootstrap built + run in VM with real bpftool captures, `docs/ebpf-fundamentals.md` study draft |
-| Open (mine) | Decide ATT&CK mapping for R1 and R4; rewrite severity reasons in my own words; put my email in `SECURITY.md`; explain the bootstrap example from memory after the quiz |
-| Next | Phase 4: `common.h` + `process_monitor.bpf.c` (sched_process_exec) + `linuxguard-loader` + pydantic schema + collector + tests, built and run in the VM |
+| Phase | **Phase 0-4 complete. Phase 5 (file and network monitoring) next.** |
+| Done | Design docs, repo skeleton, CI green, Linux fundamentals, C struct/pointer practice, libbpf-bootstrap built + run in VM, **process monitor shipped**: `common.h`, `process_monitor.bpf.c`, libbpf loader, pydantic schema + collector, 9 schema tests, real VM events for `ls`/`sleep 10`/`python3`/`bash`, `docs/process-monitoring.md` |
+| Open (mine) | Decide ATT&CK mapping for R1 and R4; rewrite severity reasons in my own words; put my email in `SECURITY.md`; explain the bootstrap example from memory after the quiz; take the 3 screenshots for `docs/process-monitoring.md` |
+| Next | Phase 5: confirm file/network tracepoints on the kernel, extend the loader, `file_open`/`file_delete`/`net_connect` events, dropped-event counter, lab folder + local HTTP tests, `docs/file-monitoring.md` + `docs/network-monitoring.md` |
 | Check commands for the VM | `uname -r`, `uname -m`, `ls -lh /sys/kernel/btf/vmlinux`, `git --version`, `gcc --version`, `clang --version`, `bpftool version` |
 | Known unknowns | Python 3.12 vs 3.14 differences in CI, which tracepoints exist on my kernel |
 

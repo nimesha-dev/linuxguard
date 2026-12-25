@@ -1,0 +1,255 @@
+"""LinuxGuard collector: consume loader JSON lines, enrich, validate, emit.
+
+Modes:
+  * default  — spawn ``sudo -n agent/loader/linuxguard-loader`` and read
+    its stdout (one JSON object per line).
+  * --stdin  — read the same lines from stdin (pipe from the loader or
+    from a recorded file).
+
+For each line the collector enriches it into a ``ProcessExecEvent``
+(schema_version 1): UUID event_id, wall-clock timestamp derived from
+kernel ``ktime_ns`` + boot offset, host name from /etc/hostname,
+outcome ``success`` for exec, best-effort parent name from /proc.
+
+Validated events are printed to stdout as one JSON object per line.
+With ``--server-url`` they are additionally batched (50 events or 1 s,
+whichever first) and POSTed with a Bearer token (API_TOKEN env var) —
+the Phase 7 ingestion stub.
+
+Run from the repository root:
+    python -m agent.collector.collector --stdin < events.ndjson
+    python -m agent.collector.collector
+"""
+
+from __future__ import annotations
+
+import json
+import select
+import signal
+import subprocess
+import sys
+import time
+import uuid
+from datetime import UTC, datetime
+from pathlib import Path
+
+from agent.collector.schema import LoaderEvent, ProcessExecEvent
+
+REPO_ROOT = Path(__file__).resolve().parents[2]
+DEFAULT_LOADER = REPO_ROOT / "agent" / "loader" / "linuxguard-loader"
+HOSTNAME_FILE = Path("/etc/hostname")
+
+BATCH_SIZE = 50
+BATCH_INTERVAL_S = 1.0
+POST_RETRIES = 3
+POST_BACKOFF_S = 0.5
+SELECT_TIMEOUT_S = 0.5
+
+exiting = False
+
+
+def _handle_signal(signum: int, frame: object) -> None:
+    del signum, frame
+    global exiting
+    exiting = True
+
+
+def boot_offset() -> float:
+    """Wall-clock seconds at the CLOCK_BOOTTIME epoch (collector start).
+
+    timestamp = offset + ktime_ns / 1e9.  On this VM (no suspend) the
+    boottime and monotonic epochs coincide; both are captured together
+    so NTP steps do not skew relative ordering.
+    """
+    boot = time.clock_gettime(time.CLOCK_BOOTTIME)
+    return time.time() - boot
+
+
+def read_hostname() -> str:
+    try:
+        return HOSTNAME_FILE.read_text(encoding="utf-8").strip()
+    except OSError:
+        import socket
+
+        return socket.gethostname()
+
+
+def read_proc_comm(pid: int) -> str | None:
+    """Best-effort parent process name from /proc/<pid>/comm."""
+    try:
+        return Path(f"/proc/{pid}/comm").read_text(encoding="utf-8").strip()
+    except OSError:
+        return None
+
+
+def to_iso_utc(epoch_s: float) -> str:
+    dt = datetime.fromtimestamp(epoch_s, tz=UTC)
+    return dt.isoformat(timespec="milliseconds").replace("+00:00", "Z")
+
+
+def enrich(raw: LoaderEvent, offset: float, host: str) -> ProcessExecEvent:
+    """Loader line -> validated ProcessExecEvent (schema_version 1)."""
+    timestamp = to_iso_utc(offset + raw.ktime_ns / 1e9)
+    parent_name = read_proc_comm(raw.ppid)
+    return ProcessExecEvent(
+        schema_version=1,
+        event_id=str(uuid.uuid4()),
+        timestamp=timestamp,
+        host={"name": host},
+        event={"category": "process", "action": "process_exec", "outcome": "success"},
+        process={
+            "pid": raw.pid,
+            "ppid": raw.ppid,
+            "name": raw.comm,
+            "executable": raw.filename,
+            "parent": {"name": parent_name} if parent_name else None,
+        },
+        user={"id": raw.uid},
+    )
+
+
+class EventSender:
+    """Phase 7 ingestion stub: batch and POST to POST_URL/events."""
+
+    def __init__(self, base_url: str, token: str | None) -> None:
+        self.url = base_url.rstrip("/") + "/events"
+        self.token = token
+        self._batch: list[dict[str, object]] = []
+        self._last_flush = time.monotonic()
+
+    def add(self, event: ProcessExecEvent) -> None:
+        self._batch.append(event.model_dump(mode="json"))
+        if (
+            len(self._batch) >= BATCH_SIZE
+            or time.monotonic() - self._last_flush >= BATCH_INTERVAL_S
+        ):
+            self.flush()
+
+    def flush(self) -> None:
+        if not self._batch:
+            return
+        payload = json.dumps({"events": self._batch}).encode("utf-8")
+        headers = {"Content-Type": "application/json"}
+        if self.token:
+            headers["Authorization"] = f"Bearer {self.token}"
+        import requests
+
+        last_err: Exception | None = None
+        for attempt in range(POST_RETRIES):
+            try:
+                resp = requests.post(self.url, data=payload, headers=headers, timeout=2)
+                if resp.ok:
+                    self._batch = []
+                    self._last_flush = time.monotonic()
+                    return
+                last_err = RuntimeError(f"HTTP {resp.status_code}: {resp.text[:200]}")
+            except requests.RequestException as exc:  # network / timeout
+                last_err = exc
+            time.sleep(POST_BACKOFF_S * (2**attempt))
+        print(
+            f"collector: POST {self.url} failed after {POST_RETRIES} tries: {last_err}",
+            file=sys.stderr,
+        )
+        self._batch = []  # drop: Phase 7 will add durable buffering
+        self._last_flush = time.monotonic()
+
+
+def process_line(
+    line: str,
+    offset: float,
+    host: str,
+    sender: EventSender | None,
+) -> ProcessExecEvent | None:
+    line = line.strip()
+    if not line:
+        return None
+    try:
+        raw = LoaderEvent.model_validate_json(line)
+    except Exception as exc:  # noqa: BLE001 - report and continue
+        print(f"collector: invalid loader line ({exc}): {line[:200]}", file=sys.stderr)
+        return None
+    event = enrich(raw, offset, host)
+    print(event.model_dump_json(), flush=True)
+    if sender is not None:
+        sender.add(event)
+    return event
+
+
+def spawn_loader(loader_path: Path) -> subprocess.Popen[str]:
+    if not loader_path.is_file():
+        sys.exit(f"collector: loader not found at {loader_path} — build with: make -C agent")
+    # Absolute path avoids partial-path issues; sudo -n fails fast without
+    # a passwordless sudoers entry (as in linuxguard-vm).
+    import shutil
+
+    sudo = shutil.which("sudo") or "/usr/bin/sudo"
+    return subprocess.Popen(  # noqa: S603 - fixed argv, trusted binary
+        [sudo, "-n", str(loader_path)],
+        stdout=subprocess.PIPE,
+        stderr=None,  # loader diagnostics go to our stderr
+        text=True,
+        bufsize=1,
+        cwd=str(REPO_ROOT),
+    )
+
+
+def main(argv: list[str] | None = None) -> int:
+    argv = list(sys.argv[1:] if argv is None else argv)
+    use_stdin = "--stdin" in argv
+    server_url: str | None = None
+    loader_path = DEFAULT_LOADER
+    args = [a for a in argv if a != "--stdin"]
+    i = 0
+    while i < len(args):
+        if args[i] == "--server-url" and i + 1 < len(args):
+            server_url = args[i + 1]
+            i += 2
+        elif args[i] == "--loader" and i + 1 < len(args):
+            loader_path = Path(args[i + 1])
+            i += 2
+        else:
+            sys.exit(f"collector: unknown argument: {args[i]}")
+
+    import os
+
+    token = os.environ.get("API_TOKEN")
+    sender = EventSender(server_url, token) if server_url else None
+
+    offset = boot_offset()
+    host = read_hostname()
+
+    signal.signal(signal.SIGINT, _handle_signal)
+    signal.signal(signal.SIGTERM, _handle_signal)
+
+    proc: subprocess.Popen[str] | None = None
+    stream = sys.stdin
+    try:
+        if not use_stdin:
+            proc = spawn_loader(loader_path)
+            if proc.stdout is None:
+                sys.exit("collector: loader stdout unavailable")
+            stream = proc.stdout
+        # select() so SIGTERM/SIGINT (which only set `exiting`) are noticed
+        # within SELECT_TIMEOUT_S instead of blocking forever in readline().
+        while not exiting:
+            ready, _, _ = select.select([stream], [], [], SELECT_TIMEOUT_S)
+            if not ready:
+                continue
+            line = stream.readline()
+            if line == "":  # EOF
+                break
+            process_line(line, offset, host, sender)
+    finally:
+        if sender is not None:
+            sender.flush()
+        if proc is not None and proc.poll() is None:
+            proc.terminate()
+            try:
+                proc.wait(timeout=3)
+            except subprocess.TimeoutExpired:
+                proc.kill()
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

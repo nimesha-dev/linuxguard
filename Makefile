@@ -28,8 +28,10 @@ run-server:  ## Start API, database and dashboard (needs Phase 7)
 stop-server:  ## Stop the server containers
 	docker compose down
 
-run-agent:  ## Start the eBPF agent (needs Phase 4)
-	@echo "The agent is created in Phase 4."
+run-agent:  ## Build and run the eBPF agent loader (root + libbpf required, see docs/process-monitoring.md)
+	$(MAKE) -C agent
+	@echo "Run as root from the repo root: sudo ./agent/loader/linuxguard-loader"
+	@echo "Or start the full pipeline:       python -m agent.collector.collector"
 
 load-rules:  ## Validate the YAML detection rules (needs Phase 6)
 	@echo "The rule loader is created in Phase 6."
