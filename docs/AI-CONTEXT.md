@@ -2,7 +2,7 @@
 
 **Purpose:** give any AI assistant the full picture of this project in one read, so it can continue from where I stopped without re-explaining everything.
 **Keep it current:** update section 4 (status) at the end of every work session.
-**Last updated:** 2026-12-25
+**Last updated:** 2026-12-26
 
 ---
 
@@ -40,10 +40,10 @@
 
 | Item | Status |
 |---|---|
-| Phase | **Phase 0 and Phase 1 complete. Phase 2 (Linux fundamentals) next.** |
-| Done | Threat model, scope, event schema, architecture, test plan, roadmap, research notes, repo skeleton, pinned dependencies, CI green, glossary, index, SECURITY, CHANGELOG |
-| Open (mine) | Decide ATT&CK mapping for R1 and R4; rewrite severity reasons in my own words; put my email in `SECURITY.md` |
-| Next | Phase 2: learn processes, permissions, `/proc`, system calls; write a small `psutil` script; write `docs/linux-fundamentals.md` |
+| Phase | **Phase 0, 1 and 2 complete. Phase 3 (C and eBPF fundamentals) next.** |
+| Done | Threat model, scope, event schema, architecture, test plan, roadmap, research notes, repo skeleton, pinned dependencies, CI green, Linux fundamentals study draft + psutil process-list experiment, glossary, index, SECURITY, CHANGELOG |
+| Open (mine) | Decide ATT&CK mapping for R1 and R4; rewrite severity reasons in my own words; put my email in `SECURITY.md`; rewrite `linux-fundamentals.md` key points in my own words after the quiz |
+| Next | Phase 3: C struct/pointer practice, clone and run libbpf-bootstrap, study verifier/maps/ring buffer/CO-RE, write `docs/ebpf-fundamentals.md` |
 | Check commands for the VM | `uname -r`, `uname -m`, `ls -lh /sys/kernel/btf/vmlinux`, `git --version`, `gcc --version`, `clang --version`, `bpftool version` |
 | Known unknowns | Python 3.12 vs 3.14 differences in CI, which tracepoints exist on my kernel |
 
@@ -59,6 +59,8 @@
 | `docs/architecture.md` | Components, data flow, design decisions, deployment |
 | `docs/test-plan.md` | Scenarios, negative tests, performance method, results tables |
 | `docs/research-notes.md` | Notes on Falco, Tracee, Tetragon, Sigma, ECS, ATT&CK (complete) |
+| `docs/linux-fundamentals.md` | Study draft: processes, `/proc`, syscalls, what happens when you type `ls` |
+| `docs/learning-log.md` | My study log: summaries, self-quizzes with answers, demo commands |
 | `docs/glossary.md` | Master glossary |
 | `results/README.md` | How to save test evidence |
 

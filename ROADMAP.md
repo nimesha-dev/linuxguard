@@ -3,8 +3,8 @@
 | | |
 |---|---|
 | **Author** | Nimesha Dilrukshi |
-| **Status** | Phase 0 (design) complete. Phase 1 (setup) complete. Phase 2 (Linux fundamentals) next. |
-| **Last updated** | 2026-12-25 |
+| **Status** | Phase 0 (design) complete. Phase 1 (setup) complete. Phase 2 (Linux fundamentals) complete. Phase 3 (C and eBPF) next. |
+| **Last updated** | 2026-12-26 |
 
 ---
 
@@ -63,13 +63,13 @@
 
 **Goal:** Understand what LinuxGuard will observe.
 
-- [ ] Learn processes, PID, PPID, `fork` and `execve`
-- [ ] Learn users, root, permissions and `sudo`
-- [ ] Learn `/proc`, `/tmp`, `/etc`, `/var/log`
-- [ ] Learn system calls. Use `strace` to watch `ls` and `cat`
-- [ ] Practice: `ps aux`, `top`, `pstree -p`, `id`, `ls -l`
-- [ ] Write a small `psutil` script that lists PID, name, user and PPID
-- [ ] Write `docs/linux-fundamentals.md` in my own words
+- [x] Learn processes, PID, PPID, `fork` and `execve`
+- [x] Learn users, root, permissions and `sudo`
+- [x] Learn `/proc`, `/tmp`, `/etc`, `/var/log`
+- [x] Learn system calls. Use `strace` to watch `ls` and `cat`
+- [x] Practice: `ps aux`, `top`, `pstree -p`, `id`, `ls -l`
+- [x] Write a small `psutil` script that lists PID, name, user and PPID
+- [x] Write `docs/linux-fundamentals.md` in my own words
 
 **Done when:** I can explain what happens, step by step, when I type `ls` in a terminal.
 
@@ -252,4 +252,5 @@ Add one short line each time you finish something.
 |---|---|---|
 | 2026-12-23 | Phase 0 drafts created (6 documents and the roadmap). Skeleton files drafted. ATT&CK IDs pre-checked. | Structure of a threat model, an event schema and a test plan |
 | 2026-12-25 | Phase 0 research notes complete, VM tool chosen (Multipass). Phase 1 complete: VM, tools, repo skeleton, pinned dependencies, CI green. | Reading a pip failure log; why heredoc markers must never be committed inside requirements files |
+| 2026-12-26 | Phase 2 complete: process/`/proc`/syscall study, `strace -c` on `ls` and `cat`, psutil process-list experiment, `docs/linux-fundamentals.md` study draft. | The `ls` step-by-step story (fork → execve → dynamic linker openat → getdents64 → write); why syscall-entry events record `outcome: unknown` |
 | | | |
