@@ -6,15 +6,19 @@ Modes:
   * --stdin  — read the same lines from stdin (pipe from the loader or
     from a recorded file).
 
-For each line the collector enriches it into a ``ProcessExecEvent``
-(schema_version 1): UUID event_id, wall-clock timestamp derived from
+For each line the collector enriches it into the matching schema_version 1
+event (``ProcessExecEvent``, ``FileOpenEvent``, ``FileDeleteEvent`` or
+``NetConnectEvent``): UUID event_id, wall-clock timestamp derived from
 kernel ``ktime_ns`` + boot offset, host name from /etc/hostname,
-outcome ``success`` for exec, best-effort parent name from /proc.
+outcome ``success`` for exec / ``unknown`` for syscall-entry hooks,
+best-effort parent name from /proc, ``file.access`` decoded from the
+lowest two bits of the open flags, ``network.family`` mapped from the
+raw address family.
 
-Validated events are printed to stdout as one JSON object per line.
-With ``--server-url`` they are additionally batched (50 events or 1 s,
-whichever first) and POSTed with a Bearer token (API_TOKEN env var) —
-the Phase 7 ingestion stub.
+Validated events are printed to stdout as one JSON object per line
+(null optional fields omitted).  With ``--server-url`` they are
+additionally batched (50 events or 1 s, whichever first) and POSTed
+with a Bearer token (API_TOKEN env var) — the Phase 7 ingestion stub.
 
 Run from the repository root:
     python -m agent.collector.collector --stdin < events.ndjson
@@ -32,8 +36,25 @@ import time
 import uuid
 from datetime import UTC, datetime
 from pathlib import Path
+from typing import Literal
 
-from agent.collector.schema import LoaderEvent, ProcessExecEvent
+from pydantic import ValidationError
+
+from agent.collector.schema import (
+    LOADER_ADAPTER,
+    EventBase,
+    FileDeleteEvent,
+    FileOpenEvent,
+    LoaderExecEvent,
+    LoaderFileDeleteEvent,
+    LoaderFileOpenEvent,
+    LoaderNetEvent,
+    NetConnectEvent,
+    ProcessExecEvent,
+)
+
+AnyLoaderRaw = LoaderExecEvent | LoaderFileOpenEvent | LoaderFileDeleteEvent | LoaderNetEvent
+AnyFinalEvent = ProcessExecEvent | FileOpenEvent | FileDeleteEvent | NetConnectEvent
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_LOADER = REPO_ROOT / "agent" / "loader" / "linuxguard-loader"
@@ -44,6 +65,17 @@ BATCH_INTERVAL_S = 1.0
 POST_RETRIES = 3
 POST_BACKOFF_S = 0.5
 SELECT_TIMEOUT_S = 0.5
+
+# open(2) access mode = flags & O_ACCMODE (3): 0 read, 1 write, 2 read_write.
+# Value 3 is invalid and rejected (see decode_access).
+_ACCESS_BY_MODE: dict[int, Literal["read", "write", "read_write"]] = {
+    0: "read",
+    1: "write",
+    2: "read_write",
+}
+
+# socket(2) families recorded by the kernel side (schema section 5.4).
+_FAMILY_BY_AF: dict[int, Literal["ipv4", "ipv6"]] = {2: "ipv4", 10: "ipv6"}
 
 exiting = False
 
@@ -87,24 +119,84 @@ def to_iso_utc(epoch_s: float) -> str:
     return dt.isoformat(timespec="milliseconds").replace("+00:00", "Z")
 
 
-def enrich(raw: LoaderEvent, offset: float, host: str) -> ProcessExecEvent:
-    """Loader line -> validated ProcessExecEvent (schema_version 1)."""
-    timestamp = to_iso_utc(offset + raw.ktime_ns / 1e9)
-    parent_name = read_proc_comm(raw.ppid)
+def decode_access(flags: int) -> Literal["read", "write", "read_write"]:
+    """Decode file.access from the lowest two bits of open flags.
+
+    Returns ``"read"`` (0), ``"write"`` (1) or ``"read_write"`` (2);
+    raises ``ValueError`` for the invalid access mode 3.
+    """
+    mode = flags & 0o3
+    access = _ACCESS_BY_MODE.get(mode)
+    if access is None:
+        raise ValueError(f"invalid access mode {mode} in flags {flags}")
+    return access
+
+
+def _common(raw: AnyLoaderRaw, offset: float, host: str) -> dict[str, object]:
+    """Fields shared by every enriched event (schema section 3)."""
+    return {
+        "schema_version": 1,
+        "event_id": str(uuid.uuid4()),
+        "timestamp": to_iso_utc(offset + raw.ktime_ns / 1e9),
+        "host": {"name": host},
+        "user": {"id": raw.uid},
+    }
+
+
+def _process(raw: AnyLoaderRaw) -> dict[str, object]:
+    """process block shared by every enriched event (no executable)."""
+    return {
+        "pid": raw.pid,
+        "ppid": raw.ppid,
+        "name": raw.comm,
+        "parent": ({"name": name} if (name := read_proc_comm(raw.ppid)) else None),
+    }
+
+
+def enrich_exec(raw: LoaderExecEvent, offset: float, host: str) -> ProcessExecEvent:
+    """process_exec loader line -> validated ProcessExecEvent."""
     return ProcessExecEvent(
-        schema_version=1,
-        event_id=str(uuid.uuid4()),
-        timestamp=timestamp,
-        host={"name": host},
+        **_common(raw, offset, host),
         event={"category": "process", "action": "process_exec", "outcome": "success"},
-        process={
-            "pid": raw.pid,
-            "ppid": raw.ppid,
-            "name": raw.comm,
-            "executable": raw.filename,
-            "parent": {"name": parent_name} if parent_name else None,
+        process={**_process(raw), "executable": raw.filename},
+    )
+
+
+def enrich_file_open(raw: LoaderFileOpenEvent, offset: float, host: str) -> FileOpenEvent:
+    """file_open loader line -> validated FileOpenEvent (outcome unknown)."""
+    return FileOpenEvent(
+        **_common(raw, offset, host),
+        process=_process(raw),
+        event={"category": "file", "action": "file_open", "outcome": "unknown"},
+        file={
+            "path": raw.filename,
+            "flags": raw.flags,
+            "access": decode_access(raw.flags),
         },
-        user={"id": raw.uid},
+    )
+
+
+def enrich_file_delete(raw: LoaderFileDeleteEvent, offset: float, host: str) -> FileDeleteEvent:
+    """file_delete loader line -> validated FileDeleteEvent (outcome unknown)."""
+    return FileDeleteEvent(
+        **_common(raw, offset, host),
+        process=_process(raw),
+        event={"category": "file", "action": "file_delete", "outcome": "unknown"},
+        file={"path": raw.filename},
+    )
+
+
+def enrich_net(raw: LoaderNetEvent, offset: float, host: str) -> NetConnectEvent:
+    """net_connect loader line -> validated NetConnectEvent (outcome unknown)."""
+    family = _FAMILY_BY_AF.get(raw.af)
+    if family is None:
+        raise ValueError(f"unsupported address family {raw.af}")
+    return NetConnectEvent(
+        **_common(raw, offset, host),
+        process=_process(raw),
+        event={"category": "network", "action": "net_connect", "outcome": "unknown"},
+        destination={"ip": raw.ip, "port": raw.port},
+        network={"family": family},
     )
 
 
@@ -117,8 +209,8 @@ class EventSender:
         self._batch: list[dict[str, object]] = []
         self._last_flush = time.monotonic()
 
-    def add(self, event: ProcessExecEvent) -> None:
-        self._batch.append(event.model_dump(mode="json"))
+    def add(self, event: EventBase) -> None:
+        self._batch.append(event.model_dump(mode="json", exclude_none=True))
         if (
             len(self._batch) >= BATCH_SIZE
             or time.monotonic() - self._last_flush >= BATCH_INTERVAL_S
@@ -159,17 +251,28 @@ def process_line(
     offset: float,
     host: str,
     sender: EventSender | None,
-) -> ProcessExecEvent | None:
+) -> AnyFinalEvent | None:
     line = line.strip()
     if not line:
         return None
     try:
-        raw = LoaderEvent.model_validate_json(line)
+        raw = LOADER_ADAPTER.validate_json(line)
     except Exception as exc:  # noqa: BLE001 - report and continue
         print(f"collector: invalid loader line ({exc}): {line[:200]}", file=sys.stderr)
         return None
-    event = enrich(raw, offset, host)
-    print(event.model_dump_json(), flush=True)
+    try:
+        if isinstance(raw, LoaderExecEvent):
+            event: AnyFinalEvent = enrich_exec(raw, offset, host)
+        elif isinstance(raw, LoaderFileOpenEvent):
+            event = enrich_file_open(raw, offset, host)
+        elif isinstance(raw, LoaderFileDeleteEvent):
+            event = enrich_file_delete(raw, offset, host)
+        else:
+            event = enrich_net(raw, offset, host)
+    except (ValueError, ValidationError) as exc:
+        print(f"collector: cannot enrich loader line ({exc}): {line[:200]}", file=sys.stderr)
+        return None
+    print(event.model_dump_json(exclude_none=True), flush=True)
     if sender is not None:
         sender.add(event)
     return event

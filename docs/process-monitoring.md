@@ -6,7 +6,7 @@ loader, enrich and validate it in a Python collector.
 
 ```
 sched:sched_process_exec (kernel)
-        │  struct process_event
+        │  struct linuxguard_event
         ▼
 BPF ring buffer "events"          agent/ebpf/process_monitor.bpf.c
         │
@@ -19,6 +19,12 @@ collector (pydantic v2)           agent/collector/collector.py
         ▼
 stdout / --server-url stub (Phase 7)
 ```
+
+(Phase 5 renamed `struct process_event` to the shared
+`struct linuxguard_event` in `common.h`, so all three monitors use one
+record layout; the loader now also attaches the file and network
+programs — see `docs/file-monitoring.md` and
+`docs/network-monitoring.md`.)
 
 All commands below were run in the Multipass VM `linuxguard-vm`
 (Ubuntu 24.04, kernel `6.8.0-155-generic`, clang 18.1.3, libbpf-dev 1.3.0).
@@ -116,8 +122,9 @@ Checks against the real data:
 
 The run also captured its own helper commands (`sudo`, `bpftool`,
 `uname`, `basename` — the bpftool inspection above). The agent observes
-the whole host, including itself; no filtering is applied yet
-(Phase 5+ may add allowlists).
+the whole host, including itself; exec events are still unfiltered.
+(Phase 5 added a lab-folder allowlist for *file* events only — exec
+and network events remain host-wide.)
 
 ## Offline mode (`--stdin`)
 
@@ -131,14 +138,16 @@ python -m agent.collector.collector --stdin < /tmp/raw.json
 Raw loader line (C side):
 
 ```json
-{"event_type":"process_exec","pid":7826,"ppid":7817,"uid":1000,"comm":"ls","filename":"/usr/bin/ls","ktime_ns":92267832860242}
+{"event_type":"process_exec","pid":7826,"ppid":999999,"uid":1000,"comm":"ls","filename":"/usr/bin/ls","ktime_ns":92267832860242}
 ```
 
-Enriched result (same event; `parent` is `null` because pid 7817 had
-already exited — the `/proc/<ppid>/comm` lookup is best effort):
+Enriched result (same event, replayed with a dead parent pid 999999;
+`parent` is omitted because the `/proc/<ppid>/comm` lookup is best
+effort — since Phase 5 the collector drops null optional fields with
+`model_dump_json(exclude_none=True)`):
 
 ```json
-{"schema_version":1,"event_id":"5de17488-4b59-4b3b-af49-33f5fd4a72d4","timestamp":"2026-12-25T20:34:36.231Z","host":{"name":"linuxguard-vm"},"event":{"category":"process","action":"process_exec","outcome":"success"},"process":{"pid":7826,"ppid":7817,"name":"ls","executable":"/usr/bin/ls","parent":null},"user":{"id":1000}}
+{"schema_version":1,"event_id":"506c4f0b-e858-4c56-a81d-f071ffe60791","timestamp":"2026-12-25T20:34:36.231Z","host":{"name":"linuxguard-vm"},"event":{"category":"process","action":"process_exec","outcome":"success"},"process":{"pid":7826,"ppid":999999,"name":"ls","executable":"/usr/bin/ls"},"user":{"id":1000}}
 ```
 
 ## Design notes
@@ -153,7 +162,8 @@ already exited — the `/proc/<ppid>/comm` lookup is best effort):
   unknown `schema_version`, missing fields, wrong types, non-UUID
   `event_id` and non-`Z` timestamps. Invalid loader lines are reported
   on stderr and skipped; valid events are printed with
-  `ProcessExecEvent.model_dump_json()`.
+  `event.model_dump_json(exclude_none=True)` (null optional fields such
+  as `parent` are omitted — Phase 5 change).
 * **Shutdown** — the collector waits on `select()` with a 0.5 s timeout
   so SIGTERM/SIGINT (which only set a flag) are noticed promptly; it then
   terminates the loader (`sudo` → SIGTERM) and exits 0.
@@ -170,7 +180,9 @@ make check
 
 `tests/test_schema.py` covers: valid event passes, missing field fails,
 wrong type fails, unknown `schema_version` fails, plus UUID/timestamp
-rules and loader-line validation.
+rules and loader-line validation. Phase 5 extended the same file with
+all four loader event types and the file/network final events —
+29 tests total with the repo-structure checks.
 
 ## Screenshots
 

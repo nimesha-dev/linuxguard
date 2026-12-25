@@ -199,3 +199,118 @@ python -m agent.collector.collector --stdin < /tmp/raw.json   # offline replay
 make check                                   # host: ruff + 11 tests green
 ```
 
+
+---
+
+## Phase 5: File and network monitoring (2026-12-26)
+
+**Summary:** Extended the agent from one program to five across three
+BPF objects. Before writing any code I read the real tracepoint format
+files in the VM (`sys_enter_openat` ID 702, `sys_enter_unlinkat` 804,
+`sys_enter_unlink` 802, `sys_enter_connect` 1555) — and found that
+`strace` splits deletes: coreutils `rm` calls `unlinkat` while Python
+`os.unlink` calls `unlink`, so `file_delete` had to hook **both**. This
+kernel's `vmlinux.h` has no per-syscall context structs (only the
+generic `trace_event_raw_sys_enter`), so the BPF sources define the
+record layouts themselves; I proved direct ctx derefs pass the verifier
+with `bpftool prog load` before committing to that style. Every openat
+on a host is far too noisy, so `file_monitor.bpf.c` keeps only paths
+under the compile-time lab prefix `/home/ubuntu/linuxguard-lab/`
+(unrolled byte compare; relative paths are a documented limitation).
+`net_monitor.bpf.c` reads the `sockaddr` at fixed offsets, keeps only
+AF_INET/AF_INET6, and ships raw port/address bytes; the loader
+converts with `ntohs`/`inet_ntop` so the kernel never formats strings.
+The loader became multi-object: it opens all three `.bpf.o` files,
+attaches five tracepoints, drains three ring buffers through one
+`ring_buffer__new` + `ring_buffer__add`, and reads a per-object
+`stats` map (dropped events) to **stderr** every ~5 s — stdout stays a
+pure JSON contract. The pydantic layer grew a discriminated union on
+`event_type`, `decode_access` (`flags & 3`), the `af → ipv4/ipv6`
+map, `outcome: unknown` enforcement per event class, and
+`exclude_none` output. Real test run: lab file read/append/create,
+deletes from both syscalls, `127.0.0.1` and `::1` curl connects, and
+`/etc/hostname` correctly **absent** (kernel filter), with
+`stats dropped: exec=0 file=0 net=0`. Bugs fixed along the way: a
+sign-compare warning in the prefix loop, `PRIu64` vs `__u64` format
+mismatch on this glibc, an `obj_path` truncation warning, and a
+Python `TypeError` from passing `process=` twice after refactoring
+`_common`.
+
+**Self-quiz:**
+
+1. **Why does `file_delete` attach two different tracepoints, and how
+   did I find out it needed to?**
+   **Answer:** Because different programs use different syscalls for
+   the same action: `strace` showed coreutils `rm` going through
+   `unlinkat` while Python `os.unlink` goes through `unlink`. Hooking
+   only `unlinkat` (the original plan in the schema table) would have
+   silently missed every Python-initiated delete — I caught it by
+   reading strace output *before* writing the BPF code, then updated
+   the schema table and changelog.
+
+2. **Why can't the BPF program just do `struct sys_enter_openat_args
+   *ctx` with a type from `vmlinux.h` like it does for
+   `sched_process_exec`?**
+   **Answer:** Because this kernel's generated `vmlinux.h` only
+   contains the generic `trace_event_raw_sys_enter { long id; unsigned
+   long args[6]; }` — the per-syscall structs exist in the tracepoint
+   format files but were never emitted into BTF. So I transcribed the
+   field offsets from the format files into structs in the BPF source
+   and first verified with `bpftool prog load` that the verifier
+   accepts direct ctx dereferences of those layouts.
+
+3. **Why filter on the lab folder inside the BPF program instead of
+   letting the collector drop irrelevant paths?**
+   **Answer:** Volume. A desktop/server host does dozens of `openat`s
+   per second (systemd, snapd, editors); pushing all of them through a
+   256 KiB ring buffer and pydantic just to discard them wastes CPU on
+   both sides and risks real lab events being dropped when the buffer
+   is full. Filtering in the kernel costs one unrolled byte compare
+   and keeps the pipeline dedicated to what we care about. The
+   trade-off — hardcoded prefix, no cwd resolution for relative paths —
+   is documented in `docs/file-monitoring.md`.
+
+4. **The `curl -6` test connected to `[::1]:8080` where nothing was
+   listening, yet the event says `outcome: "unknown"` instead of
+   `"failure"`. Is that a bug?**
+   **Answer:** No — it is the design working. We hook
+   `sys_enter_connect`, which fires *before* the kernel tries the
+   connection, so the return value simply does not exist yet at record
+   time. Claiming `"failure"` would be guessing (and would be wrong for
+   the successful IPv4 curl recorded a few lines earlier from the same
+   hook). The refused IPv6 connect is the perfect real-world proof of
+   why syscall-entry events must say `unknown` until we add exit hooks.
+
+5. **Why do the BPF program and the loader split the work of
+   formatting a network event — raw bytes out, `ntohs`/`inet_ntop` in
+   userspace?**
+   **Answer:** Two reasons: (a) BPF code must stay tiny and
+   verifier-friendly — `inet_ntop` does variable-length formatting
+   with branches, which is painful to verify and pointless in-kernel;
+   (b) one conversion point in the loader means the JSON always has
+   host-order ports and canonical IP strings, no matter which program
+   produced the event. Same philosophy as the collector doing
+   timestamps and UUIDs: keep the kernel side simple, do the fussy
+   work in one well-tested userspace place.
+
+**Demo commands (real outputs in `docs/file-monitoring.md` and
+`docs/network-monitoring.md`):**
+
+```bash
+# in the VM
+mkdir -p ~/linuxguard-lab
+echo "fake root hash line" > ~/linuxguard-lab/fake_shadow
+make -C agent                              # 3 BPF objects + loader, no warnings
+python -m agent.collector.collector        # terminal A (spawns sudo loader)
+cat ~/linuxguard-lab/fake_shadow           # terminal B -> file_open read
+echo x >> ~/linuxguard-lab/test.txt        # -> file_open write (flags 1089)
+python3 -c 'import os; os.unlink("/home/ubuntu/linuxguard-lab/test.txt")'  # -> file_delete via unlink
+echo y > ~/linuxguard-lab/test.txt         # recreate
+rm ~/linuxguard-lab/test.txt               # -> file_delete via unlinkat
+cat /etc/hostname                          # -> NO file event (lab filter)
+python3 -m http.server 8080 --bind 127.0.0.1 &
+curl http://127.0.0.1:8080/                # -> net_connect ipv4
+curl -6 "http://[::1]:8080/"               # -> net_connect ipv6 (refused, outcome unknown)
+sudo bpftool prog show | grep handle_      # 5 programs while attached
+make check                                 # host: ruff + 29 tests green
+```

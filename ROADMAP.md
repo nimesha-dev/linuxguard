@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Author** | Nimesha Dilrukshi |
-| **Status** | Phase 0-3 complete. Phase 4 (process monitor) complete. Phase 5 (file and network monitoring) next. |
+| **Status** | Phase 0-5 complete. Phase 6 (detection engine) next. |
 | **Last updated** | 2026-12-26 |
 
 ---
@@ -111,15 +111,15 @@
 
 **Goal:** Extend the agent to files and network connections.
 
-- [ ] Confirm the tracepoints exist on my kernel
-- [ ] Extend the same loader binary to load the file and network programs
-- [ ] Add `file_open` and `file_delete` events (start with a test folder only)
-- [ ] Add `net_connect` events for IPv4 and IPv6
-- [ ] Decode file flags into `read`, `write` or `read_write`
-- [ ] Record `event.outcome = unknown` for syscall-entry events
-- [ ] Add a dropped-event counter
-- [ ] Test with the lab folder and a local HTTP server
-- [ ] Write `docs/file-monitoring.md` and `docs/network-monitoring.md`
+- [x] Confirm the tracepoints exist on my kernel **Yes — read the real format files: `sys_enter_openat` (702), `sys_enter_unlinkat` (804), `sys_enter_unlink` (802), `sys_enter_connect` (1555). Also hooked `unlink` because Python `os.unlink` does not use `unlinkat`.**
+- [x] Extend the same loader binary to load the file and network programs **Multi-object loader: 3 `.bpf.o`, 5 programs, shared ring buffer via `ring_buffer__add`**
+- [x] Add `file_open` and `file_delete` events (start with a test folder only) **Lab-folder prefix filter in BPF (`/home/ubuntu/linuxguard-lab/`)**
+- [x] Add `net_connect` events for IPv4 and IPv6 **`::1` connect captured (refused server — proves `outcome: unknown`)**
+- [x] Decode file flags into `read`, `write` or `read_write` **`decode_access` = `flags & 3`; table in `docs/file-monitoring.md`**
+- [x] Record `event.outcome = unknown` for syscall-entry events
+- [x] Add a dropped-event counter **Per-object `stats` map, reported on stderr every ~5 s and at exit (`exec=0 file=0 net=0` in the test run)**
+- [x] Test with the lab folder and a local HTTP server **Real events in `docs/file-monitoring.md` + `docs/network-monitoring.md`; `/etc/hostname` negative test passed**
+- [x] Write `docs/file-monitoring.md` and `docs/network-monitoring.md`
 
 **Done when:** the lab file actions and a local `curl` produce correct file and network events.
 

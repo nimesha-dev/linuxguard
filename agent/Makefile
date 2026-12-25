@@ -1,4 +1,4 @@
-# linuxguard agent build: BPF object + libbpf loader.
+# linuxguard agent build: BPF objects + libbpf loader.
 # Run from the agent/ directory: make
 # Prerequisite (once per VM): generate vmlinux.h —
 #   sudo bpftool btf dump file /sys/kernel/btf/vmlinux format c > ebpf/vmlinux.h
@@ -7,8 +7,7 @@ CLANG ?= clang
 CC ?= gcc
 
 VMLINUX := ebpf/vmlinux.h
-BPF_SRC := ebpf/process_monitor.bpf.c
-BPF_OBJ := ebpf/process_monitor.bpf.o
+BPF_OBJS := ebpf/process_monitor.bpf.o ebpf/file_monitor.bpf.o ebpf/net_monitor.bpf.o
 LOADER_SRC := loader/linuxguard_loader.c
 LOADER := loader/linuxguard-loader
 
@@ -20,10 +19,10 @@ LOADER_LIBS := -lbpf -lelf -lz
 
 all: bpf loader
 
-bpf: $(BPF_OBJ)
+bpf: $(BPF_OBJS)
 
-$(BPF_OBJ): $(BPF_SRC) ebpf/common.h $(VMLINUX)
-	$(CLANG) $(BPF_CFLAGS) -c $(BPF_SRC) -o $@
+ebpf/%.bpf.o: ebpf/%.bpf.c ebpf/common.h $(VMLINUX)
+	$(CLANG) $(BPF_CFLAGS) -c $< -o $@
 
 $(VMLINUX):
 	@echo "error: $(VMLINUX) missing."
@@ -37,4 +36,4 @@ $(LOADER): $(LOADER_SRC) ebpf/common.h
 	$(CC) $(LOADER_CFLAGS) -o $@ $(LOADER_SRC) $(LOADER_LIBS)
 
 clean:
-	rm -f $(BPF_OBJ) $(LOADER)
+	rm -f $(BPF_OBJS) $(LOADER)

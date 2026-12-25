@@ -75,10 +75,13 @@ Three kinds of IDs exist. Do not mix them.
 |---|---|---|---|
 | `process_exec` | process | A process started running a new program | tracepoint `sched:sched_process_exec` |
 | `file_open` | file | A process attempted to open a file | tracepoint `syscalls:sys_enter_openat` |
-| `file_delete` | file | A process attempted to delete a file | tracepoint `syscalls:sys_enter_unlinkat` |
+| `file_delete` | file | A process attempted to delete a file | tracepoints `syscalls:sys_enter_unlinkat` **and** `syscalls:sys_enter_unlink` |
 | `net_connect` | network | A process attempted to connect to a destination | tracepoint `syscalls:sys_enter_connect` |
 
-> These sources are our starting plan. In Phases 3 to 5 we confirm which tracepoints exist on your kernel and adjust this table if needed.
+> These sources were confirmed against the kernel in Phases 3 to 5.
+> One adjustment was needed: coreutils `rm` uses `unlinkat`, but
+> Python `os.unlink` uses `unlink`, so `file_delete` hooks **both**
+> tracepoints (recorded here in the Phase 5 changelog).
 
 ---
 
@@ -293,6 +296,7 @@ Why YAML rules are better than hard-coded rules:
 |---|---|---|
 | 1 | 2026-12-23 | First draft |
 | 1 | 2026-12-23 | Added `event.ingested` and ID conventions (additive changes, so no version bump) |
+| 1 | 2026-12-26 | Phase 5: recorded `syscalls:sys_enter_unlink` as an additional `file_delete` kernel source (additive — no field changes, no version bump) |
 
 ---
 

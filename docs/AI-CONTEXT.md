@@ -40,12 +40,12 @@
 
 | Item | Status |
 |---|---|
-| Phase | **Phase 0-4 complete. Phase 5 (file and network monitoring) next.** |
-| Done | Design docs, repo skeleton, CI green, Linux fundamentals, C struct/pointer practice, libbpf-bootstrap built + run in VM, **process monitor shipped**: `common.h`, `process_monitor.bpf.c`, libbpf loader, pydantic schema + collector, 9 schema tests, real VM events for `ls`/`sleep 10`/`python3`/`bash`, `docs/process-monitoring.md` |
-| Open (mine) | Decide ATT&CK mapping for R1 and R4; rewrite severity reasons in my own words; put my email in `SECURITY.md`; explain the bootstrap example from memory after the quiz; take the 3 screenshots for `docs/process-monitoring.md` |
-| Next | Phase 5: confirm file/network tracepoints on the kernel, extend the loader, `file_open`/`file_delete`/`net_connect` events, dropped-event counter, lab folder + local HTTP tests, `docs/file-monitoring.md` + `docs/network-monitoring.md` |
+| Phase | **Phase 0-5 complete. Phase 6 (detection engine) next.** |
+| Done | Design docs, repo skeleton, CI green, Linux fundamentals, C struct/pointer practice, libbpf-bootstrap built + run in VM, **process monitor shipped**: `common.h`, `process_monitor.bpf.c`, libbpf loader, pydantic schema + collector, real VM events for `ls`/`sleep 10`/`python3`/`bash`, `docs/process-monitoring.md`; **file + network monitors shipped**: `file_monitor.bpf.c` (openat/unlinkat/unlink, lab-prefix filter), `net_monitor.bpf.c` (connect, IPv4/IPv6), multi-object loader with `stats` dropped counters, discriminated-union schema + `decode_access`, 29 tests green, real VM events (lab file open/append/delete via both delete syscalls, `127.0.0.1` + `::1` curl), `docs/file-monitoring.md` + `docs/network-monitoring.md` |
+| Open (mine) | Decide ATT&CK mapping for R1 and R4; rewrite severity reasons in my own words; put my email in `SECURITY.md`; explain the bootstrap example from memory after the quiz; take the 3 screenshots for `docs/process-monitoring.md` and the 2+2 screenshots for `docs/file-monitoring.md` / `docs/network-monitoring.md` |
+| Next | Phase 6: YAML rule loader, rules R1-R4, correlation R5 with time window, severity + reasons, detection engine demo |
 | Check commands for the VM | `uname -r`, `uname -m`, `ls -lh /sys/kernel/btf/vmlinux`, `git --version`, `gcc --version`, `clang --version`, `bpftool version` |
-| Known unknowns | Python 3.12 vs 3.14 differences in CI, which tracepoints exist on my kernel |
+| Known unknowns | Python 3.12 vs 3.14 differences in CI |
 
 ## 5. Files in the repository and what they contain
 
