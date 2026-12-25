@@ -40,10 +40,10 @@
 
 | Item | Status |
 |---|---|
-| Phase | **Phase 0, 1 and 2 complete. Phase 3 (C and eBPF fundamentals) next.** |
-| Done | Threat model, scope, event schema, architecture, test plan, roadmap, research notes, repo skeleton, pinned dependencies, CI green, Linux fundamentals study draft + psutil process-list experiment, glossary, index, SECURITY, CHANGELOG |
-| Open (mine) | Decide ATT&CK mapping for R1 and R4; rewrite severity reasons in my own words; put my email in `SECURITY.md`; rewrite `linux-fundamentals.md` key points in my own words after the quiz |
-| Next | Phase 3: C struct/pointer practice, clone and run libbpf-bootstrap, study verifier/maps/ring buffer/CO-RE, write `docs/ebpf-fundamentals.md` |
+| Phase | **Phase 0-3 complete. Phase 4 (process monitor — first real eBPF component) next.** |
+| Done | Design docs, repo skeleton, CI green, Linux fundamentals, C struct/pointer practice, libbpf-bootstrap built + run in VM with real bpftool captures, `docs/ebpf-fundamentals.md` study draft |
+| Open (mine) | Decide ATT&CK mapping for R1 and R4; rewrite severity reasons in my own words; put my email in `SECURITY.md`; explain the bootstrap example from memory after the quiz |
+| Next | Phase 4: `common.h` + `process_monitor.bpf.c` (sched_process_exec) + `linuxguard-loader` + pydantic schema + collector + tests, built and run in the VM |
 | Check commands for the VM | `uname -r`, `uname -m`, `ls -lh /sys/kernel/btf/vmlinux`, `git --version`, `gcc --version`, `clang --version`, `bpftool version` |
 | Known unknowns | Python 3.12 vs 3.14 differences in CI, which tracepoints exist on my kernel |
 
@@ -60,6 +60,7 @@
 | `docs/test-plan.md` | Scenarios, negative tests, performance method, results tables |
 | `docs/research-notes.md` | Notes on Falco, Tracee, Tetragon, Sigma, ECS, ATT&CK (complete) |
 | `docs/linux-fundamentals.md` | Study draft: processes, `/proc`, syscalls, what happens when you type `ls` |
+| `docs/ebpf-fundamentals.md` | Study draft: verifier, maps, ring buffer, CO-RE, bootstrap example explained line-by-line |
 | `docs/learning-log.md` | My study log: summaries, self-quizzes with answers, demo commands |
 | `docs/glossary.md` | Master glossary |
 | `results/README.md` | How to save test evidence |

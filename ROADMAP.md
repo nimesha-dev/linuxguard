@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Author** | Nimesha Dilrukshi |
-| **Status** | Phase 0 (design) complete. Phase 1 (setup) complete. Phase 2 (Linux fundamentals) complete. Phase 3 (C and eBPF) next. |
+| **Status** | Phase 0-2 complete. Phase 3 (C and eBPF fundamentals) complete. Phase 4 (process monitor) next. |
 | **Last updated** | 2026-12-26 |
 
 ---
@@ -79,14 +79,14 @@
 
 **Goal:** Read, build and run a real eBPF program.
 
-- [ ] Learn C basics: variables, functions, structs, pointers, arrays, compiling with `gcc` and `make`
-- [ ] Write and run a small C program that uses a struct and a pointer
-- [ ] Learn eBPF concepts: verifier, maps, helpers, program types, tracepoints, ring buffers
-- [ ] Learn libbpf, CO-RE and BTF
-- [ ] Clone `libbpf-bootstrap`. Build and run the `bootstrap` example
-- [ ] Explain every line of that example in my notes
-- [ ] Use `bpftool` to list loaded programs and maps
-- [ ] Write `docs/ebpf-fundamentals.md` in my own words
+- [x] Learn C basics: variables, functions, structs, pointers, arrays, compiling with `gcc` and `make`
+- [x] Write and run a small C program that uses a struct and a pointer
+- [x] Learn eBPF concepts: verifier, maps, helpers, program types, tracepoints, ring buffers
+- [x] Learn libbpf, CO-RE and BTF
+- [x] Clone `libbpf-bootstrap`. Build and run the `bootstrap` example
+- [x] Explain every line of that example in my notes
+- [x] Use `bpftool` to list loaded programs and maps
+- [x] Write `docs/ebpf-fundamentals.md` in my own words
 
 **Done when:** I can explain every line of one libbpf example and what the verifier and ring buffer do.
 
@@ -253,4 +253,5 @@ Add one short line each time you finish something.
 | 2026-12-23 | Phase 0 drafts created (6 documents and the roadmap). Skeleton files drafted. ATT&CK IDs pre-checked. | Structure of a threat model, an event schema and a test plan |
 | 2026-12-25 | Phase 0 research notes complete, VM tool chosen (Multipass). Phase 1 complete: VM, tools, repo skeleton, pinned dependencies, CI green. | Reading a pip failure log; why heredoc markers must never be committed inside requirements files |
 | 2026-12-26 | Phase 2 complete: process/`/proc`/syscall study, `strace -c` on `ls` and `cat`, psutil process-list experiment, `docs/linux-fundamentals.md` study draft. | The `ls` step-by-step story (fork → execve → dynamic linker openat → getdents64 → write); why syscall-entry events record `outcome: unknown` |
+| 2026-12-26 | Phase 3 complete: `struct_pointer.c` (gcc -Wall clean), libbpf-bootstrap built + run in VM, real `bpftool prog/map list` captured, `docs/ebpf-fundamentals.md` study draft. | The bootstrap lifecycle (open → load/verify → attach → poll → destroy); `SEC()` names are attach instructions; `__data_loc_filename` offset trick |
 | | | |
