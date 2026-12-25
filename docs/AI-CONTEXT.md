@@ -2,7 +2,7 @@
 
 **Purpose:** give any AI assistant the full picture of this project in one read, so it can continue from where I stopped without re-explaining everything.
 **Keep it current:** update section 4 (status) at the end of every work session.
-**Last updated:** 2026-12-23
+**Last updated:** 2026-12-25
 
 ---
 
@@ -11,7 +11,7 @@
 - **Me:** Nimesha Dilrukshi, a cybersecurity student, new to eBPF, C and Linux runtime security. GitHub: `nimesha-dev`.
 - **Project:** LinuxGuard, an eBPF-based Linux runtime threat detection prototype for my internship portfolio. It must be industry-style, honest and measured.
 - **One sentence:** LinuxGuard watches kernel events on one Ubuntu host, decides which look suspicious using YAML rules, stores alerts in a database, and shows them in a dashboard.
-- **My machine:** Dell Inspiron 3576, 11 GB RAM, Ubuntu 26.04 on the host, Python 3.14.4 on the host, TPM 2.0 present (not used in v1). eBPF work will be done in an Ubuntu VM (tool not chosen yet: VirtualBox or Multipass).
+- **My machine:** Dell Inspiron 3576, 11 GB RAM, Ubuntu 26.04 on the host, Python 3.14.4 on the host, TPM 2.0 present (not used in v1). eBPF work will be done in an Ubuntu VM (tool chosen: **Multipass**, Ubuntu 24.04, 2 vCPU / 4 GB / 20 GB).
 - **Not yet checked:** kernel version, BTF support, whether clang, bpftool and libbpf are installed.
 
 ## 2. Architecture in one line
@@ -40,12 +40,12 @@
 
 | Item | Status |
 |---|---|
-| Phase | **Phase 0 and Phase 1 complete. Phase 2 starting.** |
-| Done | Threat model, scope, event schema, architecture, test plan, roadmap, repo skeleton, CI config, glossary, index, SECURITY, CHANGELOG |
-| Open (mine) | Fill `docs/research-notes.md` in my own words; decide ATT&CK mapping for R1 and R4; rewrite severity reasons in my own words; choose VM tool; put my email in `SECURITY.md` |
-| Next | Phase 1: create VM, run the check commands, install tools, create the GitHub repo, push, confirm CI is green |
+| Phase | **Phase 0 and Phase 1 complete. Phase 2 (Linux fundamentals) next.** |
+| Done | Threat model, scope, event schema, architecture, test plan, roadmap, research notes, repo skeleton, pinned dependencies, CI green, glossary, index, SECURITY, CHANGELOG |
+| Open (mine) | Decide ATT&CK mapping for R1 and R4; rewrite severity reasons in my own words; put my email in `SECURITY.md` |
+| Next | Phase 2: learn processes, permissions, `/proc`, system calls; write a small `psutil` script; write `docs/linux-fundamentals.md` |
 | Check commands for the VM | `uname -r`, `uname -m`, `ls -lh /sys/kernel/btf/vmlinux`, `git --version`, `gcc --version`, `clang --version`, `bpftool version` |
-| Known unknowns | Package versions (requirements are unpinned), Python 3.14 compatibility, which tracepoints exist on my kernel |
+| Known unknowns | Python 3.12 vs 3.14 differences in CI, which tracepoints exist on my kernel |
 
 ## 5. Files in the repository and what they contain
 
@@ -58,7 +58,7 @@
 | `docs/event-schema.md` | Event, alert and rule formats, ID conventions |
 | `docs/architecture.md` | Components, data flow, design decisions, deployment |
 | `docs/test-plan.md` | Scenarios, negative tests, performance method, results tables |
-| `docs/research-notes.md` | Notes on Falco, Tracee, Tetragon, Sigma, ECS, ATT&CK (unfinished) |
+| `docs/research-notes.md` | Notes on Falco, Tracee, Tetragon, Sigma, ECS, ATT&CK (complete) |
 | `docs/glossary.md` | Master glossary |
 | `results/README.md` | How to save test evidence |
 

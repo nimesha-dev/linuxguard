@@ -1,4 +1,3 @@
-cat > requirements.txt <<'EOF'
 # Runtime dependencies for the agent collector and the server.
 # Pinned exact versions (tested on Python 3.14 on host).
 # The server Docker image will use Python 3.12 in Phase 7.
@@ -19,4 +18,3 @@ streamlit==1.69.0
 
 # Phase 2 learning exercise
 psutil==7.2.2
-EOF

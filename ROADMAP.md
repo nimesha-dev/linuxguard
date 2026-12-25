@@ -3,8 +3,8 @@
 | | |
 |---|---|
 | **Author** | Nimesha Dilrukshi |
-| **Status** | Living document. Tick boxes as work is completed. |
-| **Last updated** | 2026-12-23 |
+| **Status** | Phase 0 (design) complete. Phase 1 (setup) complete. Phase 2 (Linux fundamentals) next. |
+| **Last updated** | 2026-12-25 |
 
 ---
 
@@ -23,9 +23,9 @@
 
 **Goal:** Decide what to build and why, before writing code.
 
-- [ ] Choose the VM tool (VirtualBox or Multipass) and decide to do eBPF work only in the VM. **VM tool chosen:** `Multipass (Ubuntu 24.04, 2 vCPU / 4 GB / 20 GB)`
-- [ ] Read about Falco, Tracee, Tetragon, Sigma, ECS and MITRE ATT&CK
-- [ ] Complete `docs/research-notes.md` in my own words
+- [x] Choose the VM tool (VirtualBox or Multipass) and decide to do eBPF work only in the VM. **VM tool chosen:** `Multipass (Ubuntu 24.04, 2 vCPU / 4 GB / 20 GB)`
+- [x] Read about Falco, Tracee, Tetragon, Sigma, ECS and MITRE ATT&CK
+- [x] Complete `docs/research-notes.md` in my own words
 - [x] Write `docs/threat-model.md`
 - [x] Write `docs/scope.md`
 - [x] Write `docs/event-schema.md`
@@ -213,12 +213,12 @@ Tick every box before moving to Phase 1.
 
 ### Decisions
 
-- [ ] I decided to do all eBPF work in a VM
+- [x] I decided to do all eBPF work in a VM
 - [ ] I know the project goal in one sentence
 
 ### Documents
 
-- [ ] `docs/research-notes.md` is filled in, in my own words
+- [x] `docs/research-notes.md` is filled in, in my own words
 - [x] `docs/threat-model.md` exists
 - [x] `docs/scope.md` exists
 - [x] `docs/event-schema.md` exists
@@ -240,7 +240,7 @@ Tick every box before moving to Phase 1.
 
 ### Repository
 
-- [ ] All documents are committed and pushed to GitHub
+- [x] All documents are committed and pushed to GitHub
 
 ---
 
@@ -251,4 +251,5 @@ Add one short line each time you finish something.
 | Date | What I finished | What I learned |
 |---|---|---|
 | 2026-12-23 | Phase 0 drafts created (6 documents and the roadmap). Skeleton files drafted. ATT&CK IDs pre-checked. | Structure of a threat model, an event schema and a test plan |
+| 2026-12-25 | Phase 0 research notes complete, VM tool chosen (Multipass). Phase 1 complete: VM, tools, repo skeleton, pinned dependencies, CI green. | Reading a pip failure log; why heredoc markers must never be committed inside requirements files |
 | | | |
