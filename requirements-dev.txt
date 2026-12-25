@@ -1,6 +1,9 @@
+cat > requirements-dev.txt <<'EOF'
 # Development and CI tools. Installed by GitHub Actions.
-# TODO (Phase 1): pin exact versions after the first install.
-ruff
-pytest
-pydantic
-pyyaml
+# Pinned exact versions (tested on Python 3.14 on host).
+
+ruff==0.17.8
+pytest==9.2.0
+pydantic==2.14.4
+pyyaml==6.0.5
+EOF

@@ -23,7 +23,7 @@
 
 **Goal:** Decide what to build and why, before writing code.
 
-- [ ] Choose the VM tool (VirtualBox or Multipass) and decide to do eBPF work only in the VM. **VM tool chosen:** `__________`
+- [ ] Choose the VM tool (VirtualBox or Multipass) and decide to do eBPF work only in the VM. **VM tool chosen:** `Multipass (Ubuntu 24.04, 2 vCPU / 4 GB / 20 GB)`
 - [ ] Read about Falco, Tracee, Tetragon, Sigma, ECS and MITRE ATT&CK
 - [ ] Complete `docs/research-notes.md` in my own words
 - [x] Write `docs/threat-model.md`
@@ -44,16 +44,16 @@
 
 **Goal:** A working development environment and a professional repository skeleton.
 
-- [ ] Create the Ubuntu VM and take a clean snapshot
-- [ ] Run the checks: `uname -r`, `uname -m`, `ls -lh /sys/kernel/btf/vmlinux`, `git --version`, `gcc --version`, `clang --version`, `bpftool version`
-- [ ] Install missing tools (clang, llvm, libbpf development files, bpftool, make)
-- [ ] Create the GitHub repository `linuxguard`
-- [ ] Create the folder structure from `docs/architecture.md`
-- [ ] Review the provided skeleton files (`.gitignore`, `LICENSE`, `README.md`, `.env.example`, `Makefile`, `pyproject.toml`, `SECURITY.md`, `CHANGELOG.md`). Understand every line before committing.
-- [ ] Create a Python virtual environment, install dependencies, then pin exact versions in `requirements.txt` and `requirements-dev.txt`
-- [ ] Add `ruff` and `pytest`. A first test (`tests/test_repo_structure.py`) is provided. Run `make check`.
-- [ ] Add the provided GitHub Actions workflow (`.github/workflows/ci.yml`) and fix anything it reports
-- [ ] Make the first commit and push. Confirm the CI check turns green.
+- [x] Create the Ubuntu VM and take a clean snapshot
+- [x] Run the checks: `uname -r`, `uname -m`, `ls -lh /sys/kernel/btf/vmlinux`, `git --version`, `gcc --version`, `clang --version`, `bpftool version`
+- [x] Install missing tools (clang, llvm, libbpf development files, bpftool, make)
+- [x] Create the GitHub repository `linuxguard`
+- [x] Create the folder structure from `docs/architecture.md`
+- [x] Review the provided skeleton files (`.gitignore`, `LICENSE`, `README.md`, `.env.example`, `Makefile`, `pyproject.toml`, `SECURITY.md`, `CHANGELOG.md`). Understand every line before committing.
+- [x] Create a Python virtual environment, install dependencies, then pin exact versions in `requirements.txt` and `requirements-dev.txt`
+- [x] Add `ruff` and `pytest`. A first test (`tests/test_repo_structure.py`) is provided. Run `make check`.
+- [x] Add the provided GitHub Actions workflow (`.github/workflows/ci.yml`) and fix anything it reports
+- [x] Make the first commit and push. Confirm the CI check turns green.
 
 **Done when:** the repository is on GitHub, CI passes, and every required tool prints its version in the VM.
 

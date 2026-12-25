@@ -40,7 +40,7 @@
 
 | Item | Status |
 |---|---|
-| Phase | **Phase 0 (design) nearly finished. Phase 1 (setup) not started.** |
+| Phase | **Phase 0 and Phase 1 complete. Phase 2 starting.** |
 | Done | Threat model, scope, event schema, architecture, test plan, roadmap, repo skeleton, CI config, glossary, index, SECURITY, CHANGELOG |
 | Open (mine) | Fill `docs/research-notes.md` in my own words; decide ATT&CK mapping for R1 and R4; rewrite severity reasons in my own words; choose VM tool; put my email in `SECURITY.md` |
 | Next | Phase 1: create VM, run the check commands, install tools, create the GitHub repo, push, confirm CI is green |

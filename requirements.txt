@@ -1,21 +1,22 @@
+cat > requirements.txt <<'EOF'
 # Runtime dependencies for the agent collector and the server.
-# TODO (Phase 1): after the first successful install run `pip freeze`
-# and pin exact versions here. Python 3.14 is very new: check each
-# package installs on it. The server image will pin Python 3.12.
+# Pinned exact versions (tested on Python 3.14 on host).
+# The server Docker image will use Python 3.12 in Phase 7.
 
 # Shared
-pydantic
-pyyaml
-python-dotenv
-requests
+pydantic==2.14.4
+pyyaml==6.0.5
+python-dotenv==1.2.4
+requests==2.34.2
 
 # Server
-fastapi
-uvicorn
-sqlalchemy
-alembic
-psycopg[binary]
-streamlit
+fastapi==0.168.4
+uvicorn==0.58.0
+sqlalchemy==2.1.10
+alembic==1.20.1
+psycopg[binary]==3.3.11
+streamlit==1.69.0
 
 # Phase 2 learning exercise
-psutil
+psutil==7.2.2
+EOF
