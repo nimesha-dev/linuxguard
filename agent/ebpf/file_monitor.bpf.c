@@ -1,11 +1,12 @@
 // SPDX-License-Identifier: GPL-2.0 OR BSD-3-Clause
 /* linuxguard: file_open (openat) and file_delete (unlinkat/unlink).
  *
- * Scope for Phase 5: only paths under the lab folder are recorded —
- * system-wide openat volume would drown the pipeline. The prefix is a
- * compile-time constant (see LG_LAB_PREFIX); relative paths that do not
- * start with it are not resolved against the process cwd (documented
- * limitation in docs/file-monitoring.md).
+ * Scope: only paths under the lab folder are recorded — system-wide
+ * openat volume would drown the pipeline. Phase 6 adds one watched
+ * sensitive path (/etc/shadow) so rule R3 can see access attempts;
+ * both prefixes are compile-time constants. Relative paths that do
+ * not start with a prefix are not resolved against the process cwd
+ * (documented limitation in docs/file-monitoring.md).
  *
  * Syscall-entry context structs are NOT in vmlinux.h on this kernel
  * (only the generic trace_event_raw_sys_enter is), so the record
@@ -29,6 +30,10 @@ char LICENSE[] SEC("license") = "Dual BSD/GPL";
 /* Lab folder only — matches docs/scope.md safety rules. */
 #define LG_LAB_PREFIX "/home/ubuntu/linuxguard-lab/"
 #define LG_LAB_PREFIX_LEN (sizeof(LG_LAB_PREFIX) - 1)
+
+/* Watched sensitive file for rule R3 (openat only, read-only watch). */
+#define LG_SENSITIVE_PREFIX "/etc/shadow"
+#define LG_SENSITIVE_PREFIX_LEN (sizeof(LG_SENSITIVE_PREFIX) - 1)
 
 struct {
 	__uint(type, BPF_MAP_TYPE_RINGBUF);
@@ -86,6 +91,16 @@ static __always_inline int has_lab_prefix(const char *path)
 	return 1;
 }
 
+static __always_inline int has_sensitive_prefix(const char *path)
+{
+#pragma unroll
+	for (int i = 0; i < (int)LG_SENSITIVE_PREFIX_LEN; i++) {
+		if (path[i] != LG_SENSITIVE_PREFIX[i])
+			return 0;
+	}
+	return 1;
+}
+
 static __always_inline void fill_common(struct linuxguard_event *e, __u32 type)
 {
 	__u64 id = bpf_get_current_pid_tgid();
@@ -114,7 +129,7 @@ int handle_file_open(struct sys_enter_openat_args *ctx)
 
 	if (bpf_probe_read_user_str(path, sizeof(path), ctx->filename) < 0)
 		return 0;
-	if (!has_lab_prefix(path))
+	if (!has_lab_prefix(path) && !has_sensitive_prefix(path))
 		return 0;
 
 	e = bpf_ringbuf_reserve(&events, sizeof(*e), 0);

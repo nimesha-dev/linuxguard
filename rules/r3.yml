@@ -1,0 +1,32 @@
+id: R3
+title: Monitored sensitive file opened
+description: >
+  A process opened a monitored sensitive file such as /etc/shadow
+  (or the lab decoy that stands in for it). Password hashes are a
+  common target.
+status: experimental
+severity: high
+severity_reason: >
+  Password hashes allow offline cracking, and normal users cannot
+  read /etc/shadow — so an open by an ordinary process is unusual and
+  High. Authentication helpers read it legitimately; they are
+  allowlisted by process name to keep the alert rate honest.
+attack: [T1003.008]
+event_action: file_open
+condition:
+  all:
+    - field: file.path
+      in:
+        - /etc/shadow
+        - /home/ubuntu/linuxguard-lab/fake_shadow
+    - field: process.name
+      not_in: [sshd, sudo, su, passwd, unix_chkpwd, chage, chpasswd, cron]
+description_template: >
+  Process '{process.name}' (PID {process.pid}) opened the monitored
+  sensitive file '{file.path}' as user {user.id}.
+recommended_action: >
+  Check whether the user or script was expected to read password
+  hashes, and look for other signals from the same process tree.
+false_positives:
+  - Authentication helpers (sshd, sudo, su, passwd, unix_chkpwd) reading /etc/shadow legitimately
+  - Backup or audit tools that copy the file on purpose

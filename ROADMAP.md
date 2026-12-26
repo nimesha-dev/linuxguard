@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Author** | Nimesha Dilrukshi |
-| **Status** | Phase 0-5 complete. Phase 6 (detection engine) next. |
+| **Status** | Phase 0-6 complete. Phase 7 (server, database, API, dashboard) next. |
 | **Last updated** | 2026-12-26 |
 
 ---
@@ -129,15 +129,15 @@
 
 **Goal:** Turn events into meaningful alerts.
 
-- [ ] Write the YAML rule loader
-- [ ] Implement rules R1 to R4 as YAML files
-- [ ] Implement correlation rule R5 with a time window
-- [ ] Assign severity and write the reason for each rule
-- [ ] Add ATT&CK tags to each rule
-- [ ] Write pytest tests: at least one match and one near-miss per rule
-- [ ] Build the attack-simulation lab in `lab/` (scenarios S1 to S5)
-- [ ] Run the negative tests (N1 to N7) and record false positives
-- [ ] Write `docs/detection-rules.md`
+- [x] Write the YAML rule loader **`server/detection/rules.py` (pydantic), `make load-rules` validates all 5**
+- [x] Implement rules R1 to R4 as YAML files **`rules/r1.yml`-`r4.yml`, condition DSL (all/any/not, in/not_in/starts_with)**
+- [x] Implement correlation rule R5 with a time window **60 s window, process-tree grouping, >=2 distinct rules, one alert per burst**
+- [x] Assign severity and write the reason for each rule **severity + severity_reason in each YAML; R1 root override (medium -> high)**
+- [x] Add ATT&CK tags to each rule **R1 T1059+T1105, R2 T1059.004, R3 T1003.008, R4 T1071, R5 composite**
+- [x] Write pytest tests: at least one match and one near-miss per rule **`tests/test_detector.py`, 60 tests green total**
+- [x] Build the attack-simulation lab in `lab/` (scenarios S1 to S5) **s1-s5 scripts + README; harmless, loopback-only, non-root**
+- [x] Run the negative tests (N1 to N7) and record false positives **N1-N6 clean; N7 found 6x R2 from apt spawning sh -> rule fixed (apt/apt-get/dpkg allowlisted), re-run 0 alerts; all recorded in docs/detection-rules.md**
+- [x] Write `docs/detection-rules.md` **real alert outputs for every rule + both R5 bursts + N/S result table**
 
 **Done when:** each rule fires on its scenario and normal commands do not produce High alerts.
 

@@ -314,3 +314,116 @@ curl -6 "http://[::1]:8080/"               # -> net_connect ipv6 (refused, outco
 sudo bpftool prog show | grep handle_      # 5 programs while attached
 make check                                 # host: ruff + 29 tests green
 ```
+
+---
+
+## Phase 6: Detection engine (2026-12-26)
+
+**Summary:** Turned raw events into alerts. Rules live in YAML
+(`rules/r1.yml`…`r5.yml`) so they can be reviewed without touching
+Python; `server/detection/rules.py` validates them with pydantic
+(exactly one of condition/correlation, severity + reason required).
+The engine (`server/detection/engine.py`) evaluates a small condition
+DSL (`all`/`any`/`not` + `in`/`not_in`/`starts_with`/`ends_with`/
+`equals`) against dotted event fields — and a missing field always
+evaluates to `False`, so unknown data never raises an alert. R1 runs
+from a temp dir (Medium, High as root via `severity_overrides`), R2
+shell with unexpected parent (High), R3 monitored sensitive file
+(High), R4 port outside the allowlist (Medium); R5 correlates alerts
+by walking the pid→ppid links recorded from every event: when ≥2
+distinct rules fire for the same process tree within 60 s, one
+Critical alert is emitted for that burst (never spammed — the state
+stays "fired" until the window drains). To make R3 testable I
+extended `file_monitor.bpf.c` to also record `openat` of
+`/etc/shadow` (the lab prefix filter had excluded all of `/etc`).
+The `lab/` scripts simulate S1–S5 harmlessly (loopback only,
+non-root, decoy file). Live run in the VM through
+`collector | detector`: every scenario produced its expected alert,
+including a fresh-pipeline S5 that fired R1→R3→**R5 Critical**→R4.
+The negative tests earned their keep: **N7 (`sudo apt update`)
+produced 6 High R2 alerts** because apt legitimately spawns `sh` for
+sandboxed method calls — I fixed the rule (allowlisted
+`apt`/`apt-get`/`dpkg`, recorded in `false_positives`), re-ran N7 →
+0 alerts, and locked it in with a unit test. Final state: 60 tests
+green, `docs/detection-rules.md` carries the real alert JSON for
+every rule.
+
+**Self-quiz:**
+
+1. **Why do rules live in YAML files instead of Python `if`
+   statements?**
+   **Answer:** So a security analyst can read, review and change a
+   rule without knowing — or trusting — Python code; rules become
+   reviewable artifacts like Sigma rules, and changing a threshold
+   never risks breaking the engine. The trade-off is that I must
+   write a validator: YAML will happily accept nonsense, so pydantic
+   checks ids, severity, and that each rule has exactly one of a
+   condition or a correlation block.
+
+2. **What does the engine do when a condition references a field the
+   event does not have (for example `process.parent.name` on an event
+   whose parent already exited)?**
+   **Answer:** Every leaf evaluates to `False` — unknown data never
+   alerts. That is a deliberate bias: missing information is not
+   evidence. The alternative (treating "parent unknown" as "parent
+   suspicious") would flood us with alerts whenever a short-lived
+   parent exits before the collector reads `/proc`.
+
+3. **How does R5 decide that several alerts belong to "one process
+   tree", and why does it fire only once per burst?**
+   **Answer:** Every event carries pid and ppid, so the engine keeps a
+   `pid → ppid` map and walks it upward to the highest ancestor it
+   has seen (e.g. the session's `bash`). Alerts whose walks end at the
+   same root are grouped. The state is marked `fired` when the
+   threshold (2 distinct rules in 60 s) is first reached and is only
+   cleared when every entry ages out — otherwise a long attack chain
+   would emit Critical alerts every few seconds instead of one
+   actionable alert per incident.
+
+4. **N7 (`sudo apt update`) produced six High R2 alerts. Was the
+   rule wrong or the test wrong?**
+   **Answer:** The rule was wrong — apt really does spawn `sh`, but
+   for legitimate sandboxed method calls, so alerting on it is a false
+   positive that would train me to ignore R2. The roadmap explicitly
+   offered "document as expected false positives **or fix the
+   rule**"; I fixed it by allowlisting `apt`/`apt-get`/`dpkg`, wrote
+   the finding into the rule's `false_positives`, re-ran N7 to prove
+   0 alerts, and added `test_r2_near_miss_shell_from_apt` so the fix
+   cannot regress. The first run's bad output is still recorded in
+   `docs/detection-rules.md` — evidence of the process, not a
+   redacted history.
+
+5. **Why did the first combined run show S1+S2 firing R5, but the S5
+   script in that same run did not fire R5 again?**
+   **Answer:** Because all scenarios ran inside one shell tree, and
+   R5 fires **once per burst** — S1 (R1) and S2 (R2) already pushed
+   that tree over the threshold (LG-000009), so when S5 later added
+   R1+R3+R4 the tree's state was still marked `fired` and within the
+   60 s window. To capture the canonical S5 evidence (R1→R3→R5→R4) I
+   re-ran `lab/s5_chain.sh` in a **fresh** pipeline where the tree's
+   state started empty. Lesson: test isolation matters when the
+   system under test is deliberately stateful.
+
+**Demo commands (real outputs in `docs/detection-rules.md`):**
+
+```bash
+# host: validate rules + full test suite
+make load-rules                              # 5 rules summary on stderr
+make check                                   # ruff + 60 tests green
+
+# VM: live pipeline (terminal A)
+python -m agent.collector.collector | python -m server.detection > /tmp/alerts.ndjson
+
+# VM: scenarios (terminal B)
+bash lab/s1_tmp_exec.sh                     # R1 medium
+python3 lab/s2_shell_from_service.py        # R2 high
+bash lab/s3_decoy.sh                        # R3 high (decoy)
+bash lab/s3_real_denied.sh                  # R3 high (attempt, denied)
+bash lab/s4_unusual_connect.sh              # R4 medium (port 4444)
+bash lab/s5_chain.sh                        # R1+R3+R5 critical+R4
+
+# negatives
+ls; pwd; whoami; python3 --version          # N1/N2: no alerts
+curl https://example.com                     # N5: no alert (443 allowed)
+sudo apt update                             # N7: 0 alerts after rule fix
+```

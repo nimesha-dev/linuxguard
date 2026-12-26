@@ -33,5 +33,5 @@ run-agent:  ## Build and run the eBPF agent loader (root + libbpf required, see 
 	@echo "Run as root from the repo root: sudo ./agent/loader/linuxguard-loader"
 	@echo "Or start the full pipeline:       python -m agent.collector.collector"
 
-load-rules:  ## Validate the YAML detection rules (needs Phase 6)
-	@echo "The rule loader is created in Phase 6."
+load-rules:  ## Validate the YAML detection rules (Phase 6)
+	python3 -m server.detection --validate-only

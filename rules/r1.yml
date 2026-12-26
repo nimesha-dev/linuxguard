@@ -1,0 +1,30 @@
+id: R1
+title: Program executed from a temporary directory
+description: >
+  A program was started from a world-writable temporary directory.
+  Attackers often place tools there.
+status: experimental
+severity: medium
+severity_reason: >
+  /tmp, /var/tmp and /dev/shm are writable by everyone, so installers
+  and build tools legitimately run from them — Medium is the honest
+  default, not High. When the same execution is done by root the
+  impact becomes system-wide, so the severity rises to High.
+severity_overrides:
+  - when: {user.id: 0}
+    severity: high
+    reason: Root execution from a world-writable directory can affect the whole system.
+attack: [T1059, T1105]
+event_action: process_exec
+condition:
+  all:
+    - field: process.executable
+      starts_with: ["/tmp/", "/var/tmp/", "/dev/shm/"]
+description_template: >
+  Process '{process.name}' (PID {process.pid}) executed
+  '{process.executable}' from a temporary directory as user {user.id}.
+recommended_action: >
+  Check where the file came from and whether the user expected to run it.
+false_positives:
+  - Software installers that unpack and run helpers from /tmp
+  - Build and test tools

@@ -1,0 +1,27 @@
+id: R4
+title: Outgoing connection breaks the port allowlist
+description: >
+  A process opened a network connection to a destination port that is
+  not on the allowlist (22, 53, 80, 443).
+status: experimental
+severity: medium
+severity_reason: >
+  Outgoing connections are normal, and an unusual port is only a
+  weak signal on its own — Medium, not High. It becomes much stronger
+  when combined with other signals from the same process tree (R5).
+attack: [T1071]
+event_action: net_connect
+condition:
+  any:
+    - field: destination.port
+      not_in: [22, 53, 80, 443]
+description_template: >
+  Process '{process.name}' (PID {process.pid}) connected to
+  {destination.ip}:{destination.port}, which is outside the port
+  allowlist (22, 53, 80, 443).
+recommended_action: >
+  Check whether the destination is expected; unusual ports are often
+  command-and-control or data exfiltration.
+false_positives:
+  - "Development servers and local test ports (documented: the S4 lab uses 4444 on purpose)"
+  - Applications that use uncommon but legitimate ports

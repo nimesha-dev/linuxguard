@@ -1,0 +1,27 @@
+id: R5
+title: Several suspicious signals from one process tree
+description: >
+  One process tree triggered two or more of the rules R1 to R4 within
+  a short time window. One odd event may be noise; several together
+  are much more suspicious.
+status: experimental
+severity: critical
+severity_reason: >
+  Several independent suspicious signals from one process tree within
+  a short time are unlikely to be a coincidence. This is the closest
+  the system gets to "probably an active attack", so it is Critical.
+attack: [T1059, T1059.004, T1003.008, T1071]
+correlation:
+  window_seconds: 60
+  min_distinct_rules: 2
+  source_rules: [R1, R2, R3, R4]
+description_template: >
+  Process tree rooted at PID {tree_root} triggered {distinct_rules}
+  distinct rules ({rule_ids}) within {window_seconds} seconds:
+  {first_description}
+recommended_action: >
+  Treat the process tree as compromised: capture the involved
+  processes, keep the related events, and check how the first signal
+  started.
+false_positives:
+  - Installers or build pipelines that legitimately combine temporary files, shells and network access

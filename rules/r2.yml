@@ -1,0 +1,32 @@
+id: R2
+title: Shell started by an unexpected parent
+description: >
+  A shell was started by a parent that is not a normal terminal or
+  login path. Attackers who exploit a service often get a shell
+  through it.
+status: experimental
+severity: high
+severity_reason: >
+  A shell spawned by a service such as a web server or an interpreter
+  is a classic sign of command injection or exploitation. Normal
+  shells come from terminals, SSH or init, so those parents are
+  allowlisted and everything else is High by default.
+attack: [T1059.004]
+event_action: process_exec
+condition:
+  all:
+    - field: process.name
+      in: [sh, bash, dash]
+    - field: process.parent.name
+      not_in:
+        [bash, sh, zsh, sshd, systemd, init, login, tmux, screen, apt, apt-get, dpkg]
+description_template: >
+  Process '{process.name}' (PID {process.pid}) was started by
+  '{process.parent.name}' (PID {process.ppid}), which is not an
+  expected shell parent.
+recommended_action: >
+  Inspect the parent process and ask how it came to start a shell.
+false_positives:
+  - Interactive programs that legitimately spawn a shell (terminal emulators, editors with a shell panel)
+  - Custom service scripts that wrap shell commands
+  - "Package management: apt/apt-get/dpkg spawn sh for sandboxed method calls (seen in the N7 test, 2026-12-26)"
