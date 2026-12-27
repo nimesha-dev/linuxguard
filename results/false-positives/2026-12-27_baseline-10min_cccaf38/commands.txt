@@ -1,0 +1,1 @@
+multipass exec linuxguard-vm -- bash -lc 'cd ~/linuxguard && bash lab/baseline-workload.sh 10'

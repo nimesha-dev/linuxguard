@@ -1,0 +1,1 @@
+multipass exec linuxguard-vm -- bash -lc 'cd ~/linuxguard && bash lab/run-S5.sh 10'  # GAP=65s inside for fresh R5 state per run

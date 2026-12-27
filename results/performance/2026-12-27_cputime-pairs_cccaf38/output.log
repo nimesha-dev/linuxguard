@@ -1,0 +1,17 @@
+--- WITH agent ---
+wall=6.732 user=2.450 sys=4.218
+wall=6.924 user=2.505 sys=4.344
+wall=6.947 user=2.512 sys=4.369
+agent stopped
+--- WITHOUT agent ---
+wall=5.151 user=2.018 sys=3.162
+wall=5.254 user=2.025 sys=3.263
+wall=5.086 user=1.969 sys=3.152
+--- INTERLEAVED recheck ---
+W1 (agent up pid 28901):
+wall=6.994 user=2.534 sys=4.409
+wall=6.896 user=2.565 sys=4.255
+N1 agent stopped
+wall=4.941 user=1.936 sys=3.035
+wall=5.213 user=2.013 sys=3.211
+N1 agent stopped -> restarted: 32364

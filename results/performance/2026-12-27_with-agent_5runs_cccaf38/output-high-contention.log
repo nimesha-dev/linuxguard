@@ -1,0 +1,25 @@
+perf-workload: iters=250 duration=10.38s events~=1000 rate~=96.3 events/s
+RUN_DONE wl_exit=0 collector=1273
+run 1: events 20218 -> 21819 (delta 1601) rss=38436KB
+  linuxguard-loader: stats dropped: exec=0 file=0 net=0
+  linuxguard-loader: stats dropped: exec=0 file=0 net=0
+perf-workload: iters=250 duration=10.05s events~=1000 rate~=99.5 events/s
+RUN_DONE wl_exit=0 collector=1273
+run 2: events 22069 -> 23719 (delta 1650) rss=38444KB
+  linuxguard-loader: stats dropped: exec=0 file=0 net=0
+  linuxguard-loader: stats dropped: exec=0 file=0 net=0
+perf-workload: iters=250 duration=10.47s events~=1000 rate~=95.5 events/s
+RUN_DONE wl_exit=0 collector=1273
+run 3: events 23969 -> 25619 (delta 1650) rss=38456KB
+  linuxguard-loader: stats dropped: exec=0 file=0 net=0
+  linuxguard-loader: stats dropped: exec=0 file=0 net=0
+perf-workload: iters=250 duration=9.77s events~=1000 rate~=102.4 events/s
+RUN_DONE wl_exit=0 collector=1273
+run 4: events 25869 -> 27519 (delta 1650) rss=38472KB
+  linuxguard-loader: stats dropped: exec=0 file=0 net=0
+  linuxguard-loader: stats dropped: exec=0 file=0 net=0
+perf-workload: iters=250 duration=9.21s events~=1000 rate~=108.6 events/s
+RUN_DONE wl_exit=0 collector=1273
+run 5: events 27769 -> 29369 (delta 1600) rss=38476KB
+  linuxguard-loader: stats dropped: exec=0 file=0 net=0
+  linuxguard-loader: stats dropped: exec=0 file=0 net=0

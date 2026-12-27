@@ -1,0 +1,15 @@
+perf-workload: iters=250 duration=9.66s events~=1000 rate~=103.5 events/s
+RUN_DONE wl_exit=0 collector=19140
+run 1: events delta 1557
+perf-workload: iters=250 duration=9.82s events~=1000 rate~=101.8 events/s
+RUN_DONE wl_exit=0 collector=19140
+run 2: events delta 1650
+perf-workload: iters=250 duration=9.85s events~=1000 rate~=101.5 events/s
+RUN_DONE wl_exit=0 collector=19140
+run 3: events delta 1650
+perf-workload: iters=250 duration=9.72s events~=1000 rate~=102.9 events/s
+RUN_DONE wl_exit=0 collector=19140
+run 4: events delta 1600
+perf-workload: iters=250 duration=9.90s events~=1000 rate~=101.0 events/s
+RUN_DONE wl_exit=0 collector=19140
+run 5: events delta 1600

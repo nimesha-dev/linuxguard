@@ -1,0 +1,45 @@
+max id before: 176
+=== run 1/10 06:07:54 ===
+whoami: ubuntu  id: 1000
+cat: /etc/shadow: Permission denied
+S3b done: cat /etc/shadow exited with 1 (1 = Permission denied, expected)
+=== run 2/10 06:07:55 ===
+whoami: ubuntu  id: 1000
+cat: /etc/shadow: Permission denied
+S3b done: cat /etc/shadow exited with 1 (1 = Permission denied, expected)
+=== run 3/10 06:07:56 ===
+whoami: ubuntu  id: 1000
+cat: /etc/shadow: Permission denied
+S3b done: cat /etc/shadow exited with 1 (1 = Permission denied, expected)
+=== run 4/10 06:07:57 ===
+whoami: ubuntu  id: 1000
+cat: /etc/shadow: Permission denied
+S3b done: cat /etc/shadow exited with 1 (1 = Permission denied, expected)
+=== run 5/10 06:07:58 ===
+whoami: ubuntu  id: 1000
+S3b done: cat /etc/shadow exited with 1 (1 = Permission denied, expected)
+cat: /etc/shadow: Permission denied
+=== run 6/10 06:07:59 ===
+whoami: ubuntu  id: 1000
+cat: /etc/shadow: Permission denied
+S3b done: cat /etc/shadow exited with 1 (1 = Permission denied, expected)
+=== run 7/10 06:08:00 ===
+whoami: ubuntu  id: 1000
+cat: /etc/shadow: Permission denied
+S3b done: cat /etc/shadow exited with 1 (1 = Permission denied, expected)
+=== run 8/10 06:08:01 ===
+whoami: ubuntu  id: 1000
+cat: /etc/shadow: Permission denied
+S3b done: cat /etc/shadow exited with 1 (1 = Permission denied, expected)
+=== run 9/10 06:08:02 ===
+whoami: ubuntu  id: 1000
+cat: /etc/shadow: Permission denied
+S3b done: cat /etc/shadow exited with 1 (1 = Permission denied, expected)
+=== run 10/10 06:08:03 ===
+whoami: ubuntu  id: 1000
+cat: /etc/shadow: Permission denied
+S3b done: cat /etc/shadow exited with 1 (1 = Permission denied, expected)
+=== done: 10 runs ===
+new alerts: 10
+  ('R3', 'high') 10
+ids: ['LG-000020-ae8b1d74', 'LG-000019-654a7a89', 'LG-000018-d0637c7f', 'LG-000017-33845034', 'LG-000016-9b46c642', 'LG-000015-d34ab240', 'LG-000014-cdfd0227', 'LG-000013-7a452069', 'LG-000012-2b270f32', 'LG-000011-dfd89a0e']

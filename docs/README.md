@@ -10,7 +10,7 @@ This folder contains the design, learning and evaluation documents. Documents ar
 | [scope.md](scope.md) | What is in version 1, what is out, how do we measure success? | Draft |
 | [event-schema.md](event-schema.md) | What exactly does an event, an alert and a rule look like? | Draft |
 | [architecture.md](architecture.md) | What are the components and how does data flow between them? | Draft |
-| [test-plan.md](test-plan.md) | How will we prove it works, and how do we measure it? | Draft. Results tables are filled in later. |
+| [test-plan.md](test-plan.md) | How will we prove it works, and how do we measure it? | Complete. Results tables filled in Phase 8; see `testing.md` for the report. |
 | [research-notes.md](research-notes.md) | What did I learn from Falco, Tracee, Tetragon, Sigma, ECS and ATT&CK? | **Not finished. Fill in my own words.** |
 | [glossary.md](glossary.md) | What do the technical words mean? | Draft |
 

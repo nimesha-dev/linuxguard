@@ -1,0 +1,1 @@
+stop collector (SIGTERM) -> per run: multipass exec (mpstat 1 8; bash lab/perf-workload.sh 250) -> restart collector

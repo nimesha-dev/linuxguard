@@ -1,0 +1,29 @@
+max id before: 196
+=== run 1/10 06:08:59 ===
+S5 done: R1 (/tmp exec) + R3 (decoy read) + R4 (port 4444) in one tree
+=== run 2/10 06:10:05 ===
+S5 done: R1 (/tmp exec) + R3 (decoy read) + R4 (port 4444) in one tree
+=== run 3/10 06:11:11 ===
+S5 done: R1 (/tmp exec) + R3 (decoy read) + R4 (port 4444) in one tree
+=== run 4/10 06:12:17 ===
+S5 done: R1 (/tmp exec) + R3 (decoy read) + R4 (port 4444) in one tree
+=== run 5/10 06:13:23 ===
+S5 done: R1 (/tmp exec) + R3 (decoy read) + R4 (port 4444) in one tree
+=== run 6/10 06:14:29 ===
+S5 done: R1 (/tmp exec) + R3 (decoy read) + R4 (port 4444) in one tree
+=== run 7/10 06:15:35 ===
+S5 done: R1 (/tmp exec) + R3 (decoy read) + R4 (port 4444) in one tree
+=== run 8/10 06:16:41 ===
+S5 done: R1 (/tmp exec) + R3 (decoy read) + R4 (port 4444) in one tree
+=== run 9/10 06:17:47 ===
+S5 done: R1 (/tmp exec) + R3 (decoy read) + R4 (port 4444) in one tree
+=== run 10/10 06:18:53 ===
+S5 done: R1 (/tmp exec) + R3 (decoy read) + R4 (port 4444) in one tree
+=== done: 10 runs ===
+new alerts: 40
+  ('R1', 'medium') 10
+  ('R3', 'high') 10
+  ('R4', 'medium') 10
+  ('R5', 'critical') 10
+R5 ids: ['LG-000069-76470c0b', 'LG-000065-154f1a24', 'LG-000061-72ad9ac6', 'LG-000057-26c57dac', 'LG-000053-959cd286', 'LG-000049-fda15e91', 'LG-000045-8c616ab3', 'LG-000041-5c6bebd4', 'LG-000037-9ad22181', 'LG-000033-40d61aac']
+R5 count: 10

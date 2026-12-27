@@ -1,0 +1,1 @@
+per run: multipass exec -> (mpstat 1 8; pidstat -u -p <collector> 1 8; bash lab/perf-workload.sh 250)

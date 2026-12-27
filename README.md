@@ -5,7 +5,7 @@
 **An eBPF-based Linux runtime threat detection prototype.**
 LinuxGuard watches kernel events on one Ubuntu host, applies YAML detection rules, stores alerts in a database and shows them in a dashboard.
 
-> **Status: Phases 0-7 complete (design → eBPF monitors → detection engine → server, API, database, dashboard). Phase 8 (evaluation) next.**
+> **Status: Phases 0-8 complete (design → eBPF monitors → detection engine → server, API, database, dashboard → evaluation with measured results). Phase 9 (polish and release v1.0) next.**
 > The eBPF agent runs in a VM, the server runs with `docker compose up`, and a live collector→API→alert chain is verified. The final version will add measured results and screenshots (screenshots are still TODO).
 
 ---
@@ -46,8 +46,8 @@ Full details: [`docs/architecture.md`](docs/architecture.md).
 | 5 | File and network monitoring | Complete |
 | 6 | Detection engine | Complete |
 | 7 | Server, API, dashboard | Complete (screenshots TODO) |
-| 8 | Evaluation | Next |
-| 9 | Polish and release v1.0 | Not started |
+| 8 | Evaluation | Complete (SC4 not met while active, SC7 partial — see [testing.md](docs/testing.md)) |
+| 9 | Polish and release v1.0 | Next |
 
 Details: [`ROADMAP.md`](ROADMAP.md).
 

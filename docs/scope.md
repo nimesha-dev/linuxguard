@@ -3,8 +3,8 @@
 | | |
 |---|---|
 | **Author** | Nimesha Dilrukshi |
-| **Status** | Draft v0.2 (Phase 0) |
-| **Last updated** | 2026-12-23 |
+| **Status** | Draft v0.2 (Phase 0). Definition of done updated in Phase 8: SC1–SC8 measured (see `testing.md`) |
+| **Last updated** | 2026-12-27 |
 
 ---
 
@@ -111,7 +111,7 @@ These are **targets**, not results. After building, we **measure** the real valu
 
 Version 1 is finished when **all** of the following are true:
 
-- [ ] SC1 to SC8 have been measured and the results are recorded in `docs/testing.md` and `docs/performance-evaluation.md`.
+- [x] SC1 to SC8 have been measured and the results are recorded in `docs/testing.md` and `docs/performance-evaluation.md`.
 - [ ] The README contains: overview, problem statement, architecture diagram, install steps, usage, screenshots, test results, limitations and future work.
 - [ ] A 3 to 5 minute demo video exists.
 - [ ] The repository is tagged `v1.0`.

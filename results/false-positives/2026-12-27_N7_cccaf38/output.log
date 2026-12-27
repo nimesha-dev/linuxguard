@@ -1,0 +1,6 @@
+=== N7 (sudo apt update) ===
+--- script output:
+N7: apt update ok
+--- expected: record any alerts
+--- alerts after (before id=236):
+0 {}

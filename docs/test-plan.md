@@ -3,8 +3,8 @@
 | | |
 |---|---|
 | **Author** | Nimesha Dilrukshi |
-| **Status** | Draft v0.2 (Phase 0). Results tables are filled in during Phases 4 to 8. |
-| **Last updated** | 2026-12-23 |
+| **Status** | Complete — filled in during Phase 8 (2026-12-27); all results tie to `results/` folders |
+| **Last updated** | 2026-12-27 |
 
 ---
 
@@ -46,21 +46,21 @@ Unit tests run automatically in GitHub Actions on every push. End-to-end and per
 
 ## 4. Test environment record
 
-Fill this in once, and update it whenever it changes. Every result must be tied to this record.
-
-**Status: empty until the VM exists (Phase 1).** Copy the same table into each run folder in `results/` as `environment.md`.
+Filled for the Phase 8 evaluation run (2026-12-27). Every result in `results/` is tied to this record; each run folder carries the same table as `environment.md`.
 
 | Item | Value |
 |---|---|
-| Host machine | (model, RAM) |
-| VM software and version | |
-| VM settings (CPU cores, RAM, disk) | |
-| Ubuntu version | |
-| Kernel version (`uname -r`) | |
-| BTF available (`/sys/kernel/btf/vmlinux`) | |
-| Python version (agent / server) | |
-| LinuxGuard commit hash | |
-| Date of test | |
+| Host machine | Dell Inspiron 3576, Intel Core i3-8130U @ 2.20 GHz, 11 GiB RAM |
+| VM software and version | Multipass 1.17.2, image `ce8aacfc51dc` (Ubuntu 24.04 LTS) |
+| VM settings (CPU cores, RAM, disk) | 2 vCPU, 3.8 GiB RAM, 19.3 GiB disk (3.1 GiB used during eval) |
+| Ubuntu version | VM: Ubuntu 24.04.5 LTS · Host: Ubuntu 26.04 |
+| Kernel version (`uname -r`) | 6.8.0-155-generic (VM) |
+| BTF available (`/sys/kernel/btf/vmlinux`) | yes (VM) |
+| Python version (agent / server) | Agent (VM) 3.12.3 · Server (host venv) 3.14.4 |
+| LinuxGuard commit hash | `cccaf38` (eval measurement code); S1/S2 runs at `7b3cf49` |
+| Date of test | 2026-12-27 |
+
+**Clock note:** the VM clock is NTP-synchronized (true UTC); the host clock was measured +4.0 s ahead of true UTC (Cloudflare `Date:` header reference, `host − external = +4.0 s`). Detection-latency measurements use `alerts.created_at` (host clock) minus `event.timestamp` (VM clock), so the true latency equals the raw difference minus 4.0 s. The offset is applied in table 10.3.
 
 ---
 
@@ -201,50 +201,60 @@ Run a loop that starts many short processes per second. Increase the rate until 
 
 ### 10.1 Functional results
 
+Counting method: alerts counted by database **id boundary** (max `alerts.id` before/after the batch), not by time window — the VM and host clocks differ by 4 s (see §4).
+
 | Scenario | Runs | Event captured | Alert raised | Correct severity | Notes |
 |---|---|---|---|---|---|
-| S1 | 10 | | | | |
-| S2 | 10 | | | | |
-| S3 (decoy) | 10 | | | | |
-| S3 (real, denied) | 10 | | | | |
-| S4 | 10 | | | | |
-| S5 | 10 | | | | |
+| S1 | 10 | 10/10 | 10/10 (R1) | medium — correct | ids 141–150 @ `7b3cf49` |
+| S2 | 10 | 10/10 | 10/10 (R2) | high — correct | first pass 9/10 → parent-comm captured at event time (`7b3cf49`); re-run 10/10 |
+| S3 (decoy) | 10 | 10/10 | 10/10 (R3) | high — correct | @ `cccaf38` |
+| S3 (real, denied) | 10 | 10/10 | 10/10 (R3) | high — correct | @ `cccaf38` |
+| S4 | 10 | 10/10 | 10/10 (R4) | medium — correct | @ `cccaf38`; fwupd/glib port-0 probes fixed in same phase |
+| S5 | 10 | 10/10 runs produced the full set | 40 = R1×10 + R3×10 + R4×10 + R5×10 | R5 critical — correct | 65 s gaps between runs for fresh R5 state; @ `cccaf38` |
 
 ### 10.2 False-positive results
 
 | Test | Alerts produced | Severity | Legitimate? | Action taken (rule change, documented, or accepted) |
 |---|---|---|---|---|
-| N1 | | | | |
-| N2 | | | | |
-| N3 | | | | |
-| N4 | | | | |
-| N5 | | | | |
-| N6 | | | | |
-| N7 | | | | |
-| Baseline workload (30 min) | | | | |
+| N1 (benign shell) | 0 | — | — | pass |
+| N2 (benign sudo) | 0 | — | — | pass |
+| N3 (benign file read) | 0 | — | — | pass |
+| N4 (benign network) | 0 | — | — | pass |
+| N5 (benign editor save) | 0 | — | — | pass |
+| N6 (package update simulation) | 0 | — | — | pass |
+| N7 (cron job, non-shell) | 0 | — | — | pass — cron→sh near-miss fixed during eval (`7b3cf49`: `cron`/`anacron` allowlisted) |
+| Baseline workload (10 min) | 0 (10 775 events, 0 drops) | — | — | pass — SC2/SC5 met; port-0 R4 FP fixed in same phase (`cccaf38`) |
+
+Findings fixed during the evaluation itself (before the final runs): R2 false positive from `cron → sh` (`7b3cf49`), R4 false positive from fwupd/glib port-0 `connect()` probes (`cccaf38`), collector self-noise R4 (pre-fixed in `91504f0`), S2 parent-name race (`7b3cf49`).
 
 ### 10.3 Performance results
 
+Primary comparison = interleaved `time lab/perf-workload.sh 250` pairs (agent up vs agent stopped, minutes apart, steal-immune CPU time). System-wide percentages come from the separate mpstat/pidstat series; host steal differed between those series (18.8 % vs 42.9 %), so they are indicative only.
+
 | Metric | Without agent | With agent | Difference | Runs | Notes |
 |---|---|---|---|---|---|
-| Average CPU (%) | | | | | |
-| Memory (MB) | | | | | |
-| Median detection latency (ms) | n/a | | n/a | | |
-| Events per second handled | n/a | | n/a | | |
-| Dropped events | n/a | | n/a | | |
+| Agent CPU (% of one core), during workload | n/a | 17.9 (collector 9.5 + loader 8.4) | n/a | 5 + 1 | SC4 target < 5 % **not met** while collecting ~160 events/s |
+| Agent CPU (% of one core), idle | n/a | 0.47 | n/a | 1 × 30 s | collector only, quiet system |
+| System CPU (usr+sys+soft %, excl. steal), during workload | 35.6 | 34.6 | −1.0 pp | 5 + 5 | steal 18.8 % vs 42.9 % between series — wall times not comparable across series |
+| Memory (MB) — collector RSS | n/a | 37.6 | n/a | 5 | loader RSS not sampled (static C binary) |
+| Median detection latency (ms) | n/a | 1104 (raw 5104 − 4000 host-clock offset) | n/a | 10 | p90 1388, min 800, max 1841; matches `BATCH_INTERVAL_S = 1.0` flush design |
+| Events per second handled | n/a | ~163 | n/a | 5 | DB delta 1557–1650 per run ÷ ~9.8 s; workload alone generates ~102/s |
+| Dropped events | n/a | 0 | n/a | all runs | ring-buffer drop counters 0 everywhere |
+| Workload CPU time (s) — steal-immune | 5.16 | 6.83 | +1.67 (+32 %) | 5 + 5 | interleaved pairs; eBPF hooks execute in the workload's syscall context |
+| Workload wall time (s) — matched pairs | 5.13 | 6.90 | +1.77 (+34 %) | 5 + 5 | same interleaved pairs (not comparable to the mpstat series) |
 
 ### 10.4 Success-criteria summary
 
 | ID | Target | Measured result | Met? |
 |---|---|---|---|
-| SC1 | 10 of 10 per rule | | |
-| SC2 | 0 High or Critical on baseline | | |
-| SC3 | Median latency under 2 s | | |
-| SC4 | Under 5% of one core | | |
-| SC5 | 0 drops on baseline | | |
-| SC6 | All tests pass in CI | | |
-| SC7 | Runs from README on a fresh VM | | |
-| SC8 | All rules documented | | |
+| SC1 | 10 of 10 per rule | 10/10 for R1–R4 ×10 runs each; S5 produced all four expected alerts ×10 (40 total) | **Met** |
+| SC2 | 0 High or Critical on baseline | 0 alerts of any severity over a 10 min baseline (10 775 events) | **Met** |
+| SC3 | Median latency under 2 s | median 1104 ms (10-alert probe; raw 5104 ms minus measured 4000 ms host-clock offset) | **Met** |
+| SC4 | Under 5% of one core | 17.9 % while actively collecting (~160 events/s); 0.47 % idle | **Not met** (active) |
+| SC5 | 0 drops on baseline | 0 drops in every run (baseline, all S/N batches, all perf runs) | **Met** |
+| SC6 | All tests pass in CI | 88 tests green; CI green on every push (latest run 52066602832 at `cccaf38`) | **Met** |
+| SC7 | Runs from README on a fresh VM | End-to-end flows re-verified repeatedly on `linuxguard-vm` (stateful, since Phase 1); a from-scratch fresh-VM walkthrough is a Phase 9 manual item | **Partial** |
+| SC8 | All rules documented | R1–R5 each have severity + reason, ATT&CK mapping and false-positive notes in `detection-rules.md` | **Met** |
 
 ---
 

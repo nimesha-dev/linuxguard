@@ -1,0 +1,25 @@
+max id before: 186
+=== run 1/10 06:08:22 ===
+S4 done: curl 127.0.0.1:4444 (outside allowlist)
+=== run 2/10 06:08:24 ===
+S4 done: curl 127.0.0.1:4444 (outside allowlist)
+=== run 3/10 06:08:26 ===
+S4 done: curl 127.0.0.1:4444 (outside allowlist)
+=== run 4/10 06:08:28 ===
+S4 done: curl 127.0.0.1:4444 (outside allowlist)
+=== run 5/10 06:08:30 ===
+S4 done: curl 127.0.0.1:4444 (outside allowlist)
+=== run 6/10 06:08:32 ===
+S4 done: curl 127.0.0.1:4444 (outside allowlist)
+=== run 7/10 06:08:34 ===
+S4 done: curl 127.0.0.1:4444 (outside allowlist)
+=== run 8/10 06:08:36 ===
+S4 done: curl 127.0.0.1:4444 (outside allowlist)
+=== run 9/10 06:08:38 ===
+S4 done: curl 127.0.0.1:4444 (outside allowlist)
+=== run 10/10 06:08:40 ===
+S4 done: curl 127.0.0.1:4444 (outside allowlist)
+=== done: 10 runs ===
+new alerts: 10
+  ('R4', 'medium') 10
+ids: ['LG-000030-7ba0cd00', 'LG-000029-875c2fa4', 'LG-000028-d72be540', 'LG-000027-ea2d2c72', 'LG-000026-10e7ad7d', 'LG-000025-7e24f9ba', 'LG-000024-3ebf9875', 'LG-000023-3476420c', 'LG-000022-9db93534', 'LG-000021-02d7738c']

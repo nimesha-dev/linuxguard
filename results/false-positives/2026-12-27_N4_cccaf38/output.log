@@ -1,0 +1,7 @@
+=== N4 (compile+run a C program from the home folder) ===
+--- script output:
+n4-ok
+N4 done
+--- expected: no R1
+--- alerts after (before id=236):
+0 {}

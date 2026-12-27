@@ -1,0 +1,6 @@
+=== N1 (ls, pwd, whoami, date (normal terminal commands)) ===
+--- script output:
+N1 done: ls, pwd, whoami, date
+--- expected: no alert
+--- alerts after (before id=236):
+0 {}

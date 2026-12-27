@@ -1,0 +1,55 @@
+=== run 1/10 07:30:45 ===
+S4 done: curl 127.0.0.1:4444 (outside allowlist)
+=== run 2/10 07:30:48 ===
+S4 done: curl 127.0.0.1:4444 (outside allowlist)
+=== run 3/10 07:30:50 ===
+S4 done: curl 127.0.0.1:4444 (outside allowlist)
+=== run 4/10 07:30:52 ===
+S4 done: curl 127.0.0.1:4444 (outside allowlist)
+=== run 5/10 07:30:54 ===
+S4 done: curl 127.0.0.1:4444 (outside allowlist)
+=== run 6/10 07:30:56 ===
+S4 done: curl 127.0.0.1:4444 (outside allowlist)
+=== run 7/10 07:30:58 ===
+S4 done: curl 127.0.0.1:4444 (outside allowlist)
+=== run 8/10 07:31:00 ===
+S4 done: curl 127.0.0.1:4444 (outside allowlist)
+=== run 9/10 07:31:02 ===
+S4 done: curl 127.0.0.1:4444 (outside allowlist)
+=== run 10/10 07:31:04 ===
+S4 done: curl 127.0.0.1:4444 (outside allowlist)
+=== done: 10 runs ===
+ n  | median_ms | p90_ms | min_ms | max_ms 
+----+-----------+--------+--------+--------
+ 10 |      5107 |   6393 |   4350 |   6430
+(1 row)
+
+post-probe drift≈ -4s
+=== run 1/10 07:31:44 ===
+S4 done: curl 127.0.0.1:4444 (outside allowlist)
+=== run 2/10 07:31:46 ===
+S4 done: curl 127.0.0.1:4444 (outside allowlist)
+=== run 3/10 07:31:48 ===
+S4 done: curl 127.0.0.1:4444 (outside allowlist)
+=== run 4/10 07:31:50 ===
+S4 done: curl 127.0.0.1:4444 (outside allowlist)
+=== run 5/10 07:31:52 ===
+S4 done: curl 127.0.0.1:4444 (outside allowlist)
+=== run 6/10 07:31:54 ===
+S4 done: curl 127.0.0.1:4444 (outside allowlist)
+=== run 7/10 07:31:56 ===
+S4 done: curl 127.0.0.1:4444 (outside allowlist)
+=== run 8/10 07:31:58 ===
+S4 done: curl 127.0.0.1:4444 (outside allowlist)
+=== run 9/10 07:32:00 ===
+S4 done: curl 127.0.0.1:4444 (outside allowlist)
+=== run 10/10 07:32:02 ===
+S4 done: curl 127.0.0.1:4444 (outside allowlist)
+=== done: 10 runs ===
+ n  | median_ms | p90_ms | min_ms | max_ms 
+----+-----------+--------+--------+--------
+ 10 |      5104 |   5388 |   4800 |   5841
+(1 row)
+
+post drift≈ -3s
+before_id=246

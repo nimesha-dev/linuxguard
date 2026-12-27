@@ -1,0 +1,6 @@
+=== N5 (curl https://example.com (port 443)) ===
+--- script output:
+N5: HTTP 200 via port 443
+--- expected: no R4
+--- alerts after (before id=236):
+0 {}

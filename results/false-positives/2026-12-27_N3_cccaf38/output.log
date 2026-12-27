@@ -1,0 +1,7 @@
+=== N3 (bash -c from the terminal shell (parent bash allowlisted)) ===
+--- script output:
+n3-ok
+N3 done
+--- expected: no R2
+--- alerts after (before id=236):
+0 {}

@@ -1,0 +1,7 @@
+=== N6 (read a normal file in ~/linuxguard-lab/) ===
+--- script output:
+normal lab data
+N6 done
+--- expected: no R3
+--- alerts after (before id=236):
+0 {}

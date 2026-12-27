@@ -1,0 +1,1 @@
+multipass exec ... bash lab/run-S4.sh 10  # then SQL over alerts id>before

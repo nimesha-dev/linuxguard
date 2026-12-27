@@ -1,0 +1,12 @@
+14784
+loader stopped
+perf-workload: iters=250 duration=6.74s events~=1000 rate~=148.3 events/s
+RUN_DONE wl_exit=0
+perf-workload: iters=250 duration=7.03s events~=1000 rate~=142.3 events/s
+RUN_DONE wl_exit=0
+perf-workload: iters=250 duration=6.69s events~=1000 rate~=149.5 events/s
+RUN_DONE wl_exit=0
+perf-workload: iters=250 duration=6.71s events~=1000 rate~=148.9 events/s
+RUN_DONE wl_exit=0
+perf-workload: iters=250 duration=6.29s events~=1000 rate~=159.0 events/s
+RUN_DONE wl_exit=0

@@ -557,3 +557,114 @@ multipass exec linuxguard-vm -- bash -lc 'kill $(cat /tmp/collector.pid)'
 make check                                    # ruff + 79 tests
 make load-rules                               # 5 rules summary
 ```
+
+---
+
+## Phase 8: Evaluation (2026-12-27)
+
+**Summary:** Prove it works with measured numbers, and be honest about the ones that
+miss. I wrote the lab runners (`run-S1`–`run-S5`, `run-N1`–`run-N7`,
+`baseline-workload.sh`, `perf-workload.sh`), took a VM snapshot, and ran everything
+against commit `cccaf38`. Functional: S1–S5 ten times each, **10/10 for every rule** —
+S5 alone produced 40 alerts (R1×10 + R3×10 + R4×10 + R5×10 critical). False positives:
+N1–N7 and a 10-minute baseline, **0 alerts and 0 drops** over 10 775 events. The
+evaluation earned its keep by finding three real bugs before the final runs: S2 only
+scored 9/10 because the collector read the parent name from `/proc` *after* the burst
+(fixed by capturing `parent_comm` in BPF at event time), system `cron → sh` trips R2
+(allowlisted), and fwupd/glib `connect()` to port 0 trips R4 (added to `not_in`).
+Measurement taught me as much as the code: alert counts by time window silently break
+when the host and VM clocks disagree (use id boundaries), `date -s "@$(date +%s)"`
+*inside* the VM sets the VM's own time and changes nothing (expand on the host), and
+the host clock turned out to be +4 s off true UTC (Cloudflare `Date:` header) — so the
+raw 5104 ms latency is really **1104 ms**, which matches the `BATCH_INTERVAL_S = 1.0`
+flush design. For performance, host steal swung between 19 % and 46 % across the day,
+so wall times lied; interleaved `time` pairs using CPU (user+sys) showed the real
+overhead: workload CPU 5.16 s → 6.83 s (**+32 %**), agent itself **17.9 %** of one
+core while collecting and 0.47 % idle. Final verdict on SC1–SC8: six met, **SC4 not
+met** (target was < 5 % while active), **SC7 partial** (no fresh-VM walkthrough yet) —
+both recorded in `docs/testing.md` instead of quietly redefining the targets.
+
+**Self-quiz:**
+
+1. **S2 scored 9/10 on the first run. What was the race, and why does capturing the
+   parent name at event time fix it?**
+   **Answer:** The collector read `/proc/<ppid>/comm` when it drained the batch —
+   by then the parent shell from the burst had already exited, so `parent_comm` came
+   back empty and R2 had nothing to match. Process lifetimes are milliseconds; batch
+   drains are up to a second later. The fix moves the read to the only moment where
+   the answer is guaranteed correct: the kernel's exec event itself. The BPF program
+   reads the parent's comm while handling the tracepoint (both processes still
+   exist), puts it in the ring-buffer event, and the loader prints it. `/proc` stays
+   only as a fallback. Lesson: enrich facts at the source, not at consumption time.
+
+2. **Why did the first alert count say 6 when 10 alerts existed?**
+   **Answer:** I counted with `WHERE timestamp BETWEEN window_start AND window_end`,
+   but `timestamp` is written with the VM clock and my window came from the host
+   clock — they had drifted seconds apart, so three alerts fell outside the window.
+   The database's own `id` column is a monotonic sequence on one clock (the API's),
+   so counting `max(id)` before and after a batch is immune to any clock skew. Rule:
+   use the system's own ordering when clocks disagree, and only use time windows
+   after you have measured the offset.
+
+3. **The SQL said median 5104 ms, but you report 1104 ms. How do you know which is
+   right?**
+   **Answer:** I measured both clocks against an external reference (Cloudflare's
+   `Date:` header): the VM is NTP-correct (0.0 s off), the host was +4.0 s ahead.
+   `created_at` uses the host clock and `timestamp` the VM clock, so the raw
+   difference overstates latency by exactly that offset: 5104 − 4000 = 1104 ms.
+   Two independent checks agree: my first "resync" was a no-op (`$(date +%s)` inside
+   the VM expands to the VM's own time — it must be expanded on the host), and the
+   collector's `BATCH_INTERVAL_S = 1.0` predicts ≈1 s from event to insert. When a
+   number depends on two clocks, measure the clocks first and corroborate with the
+   design.
+
+4. **Wall time suggested the agent nearly doubled the workload's duration. Why
+   didn't you trust it, and what did you use instead?**
+   **Answer:** Host CPU steal varied from 19 % to 46 % across the day, and a stolen
+   vCPU stalls *everything* running in the guest — wall time then measures the host's
+   other work, not my agent. CPU time (`user + sys` from `time`) only accrues while a
+   process actually executes, so it is immune to steal. I interleaved 5 runs with the
+   agent up and 5 down within minutes of each other: 6.83 s vs 5.16 s of CPU — a real
+   **+32 %** overhead from the eBPF hooks running inside the workload's syscall
+   context, reproduced in the recheck. Lesson: pick the metric that is blind to the
+   confounder, and interleave to cancel what you cannot control.
+
+5. **SC4 required under 5 % of one core; you measured 17.9 %. What goes in the
+   report?**
+   **Answer:** The number as measured, marked **not met** — 17.9 % while collecting
+   (~160 events/s: collector 9.5 % + loader 8.4 %), 0.47 % idle, with the analysis
+   (per-event Python enrichment and ring-buffer polling are the cost) and the options
+   for fixing it (further batching, less per-event work) written up in
+   `performance-evaluation.md` for `limitations.md` in Phase 9. Lowering the target
+   after seeing the result would make the whole success-criteria table meaningless;
+   a missed target reported honestly is worth more than a met target that was moved.
+
+**Demo commands (real outputs in `results/` and `docs/testing.md`):**
+
+```bash
+# functional: 10 runs of a scenario (alerts counted by id boundary afterwards)
+bash lab/run-S1.sh 10          # also run-S2/S3a/S3b/S4/S5
+
+# false positives and baseline
+bash lab/run-N7.sh             # also run-N1..N6
+bash lab/baseline-workload.sh 10
+
+# performance: workload with the collector running
+bash lab/perf-workload.sh 250
+pidstat -u -p $(cat /tmp/collector.pid) 1 8     # collector %CPU during load
+
+# latency: produce 10 alerts, then (replace <before> with max(id) first)
+docker compose exec db psql -U linuxguard -d linuxguard_db -c \
+  "SELECT count(*),
+          round(percentile_cont(0.5) WITHIN GROUP
+            (ORDER BY extract(epoch FROM (a.created_at - a.timestamp))*1000))
+   FROM alerts a WHERE a.id > <before>;"
+
+# clock ground truth (host vs VM vs external)
+date -u +%s && multipass exec linuxguard-vm -- date -u +%s
+curl -sI https://www.cloudflare.com | grep -i '^date:'
+
+# evidence index and gate
+ls results/functional results/false-positives results/performance
+make check                     # ruff + format + 88 tests
+```

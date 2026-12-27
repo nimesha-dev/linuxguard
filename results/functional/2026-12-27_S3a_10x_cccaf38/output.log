@@ -1,0 +1,25 @@
+max id before: 166
+=== run 1/10 06:06:57 ===
+S3a done: read decoy /home/ubuntu/linuxguard-lab/fake_shadow
+=== run 2/10 06:06:58 ===
+S3a done: read decoy /home/ubuntu/linuxguard-lab/fake_shadow
+=== run 3/10 06:06:59 ===
+S3a done: read decoy /home/ubuntu/linuxguard-lab/fake_shadow
+=== run 4/10 06:07:00 ===
+S3a done: read decoy /home/ubuntu/linuxguard-lab/fake_shadow
+=== run 5/10 06:07:01 ===
+S3a done: read decoy /home/ubuntu/linuxguard-lab/fake_shadow
+=== run 6/10 06:07:02 ===
+S3a done: read decoy /home/ubuntu/linuxguard-lab/fake_shadow
+=== run 7/10 06:07:03 ===
+S3a done: read decoy /home/ubuntu/linuxguard-lab/fake_shadow
+=== run 8/10 06:07:04 ===
+S3a done: read decoy /home/ubuntu/linuxguard-lab/fake_shadow
+=== run 9/10 06:07:05 ===
+S3a done: read decoy /home/ubuntu/linuxguard-lab/fake_shadow
+=== run 10/10 06:07:06 ===
+S3a done: read decoy /home/ubuntu/linuxguard-lab/fake_shadow
+=== done: 10 runs ===
+new alerts: 10
+  ('R3', 'high') 10
+ids: ['LG-000010-91c5b4d7', 'LG-000009-8ea6cfc6', 'LG-000008-0af9eb20', 'LG-000007-06f20887', 'LG-000006-1a76eb4c', 'LG-000005-20dde9ec', 'LG-000004-90761e51', 'LG-000003-0d7a2820', 'LG-000002-7e57ea54', 'LG-000001-542a5d8c']

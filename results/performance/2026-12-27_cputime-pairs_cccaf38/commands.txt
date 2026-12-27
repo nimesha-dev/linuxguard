@@ -1,0 +1,1 @@
+with: { time bash lab/perf-workload.sh 250; } 2> file; without: stop collector, same, restart

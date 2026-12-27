@@ -3,8 +3,8 @@
 | | |
 |---|---|
 | **Author** | Nimesha Dilrukshi |
-| **Status** | Phase 0-7 complete. Phase 8 (evaluation) next. |
-| **Last updated** | 2026-12-26 |
+| **Status** | Phase 0-8 complete. Phase 9 (polish and release) next. |
+| **Last updated** | 2026-12-27 |
 
 ---
 
@@ -164,14 +164,14 @@
 
 **Goal:** Prove it works with measured results.
 
-- [ ] Fill in the test environment record
-- [ ] Run scenarios S1 to S5 ten times each
-- [ ] Run the 30-minute baseline workload and count false positives
-- [ ] Measure CPU, memory, latency, throughput and dropped events with and without the agent
-- [ ] Optional: run a stress test to find where events start dropping
-- [ ] Fill in the results tables in `docs/test-plan.md`
-- [ ] Write `docs/testing.md` and `docs/performance-evaluation.md`
-- [ ] Check success criteria SC1 to SC8 honestly
+- [x] Fill in the test environment record
+- [x] Run scenarios S1 to S5 ten times each
+- [x] Run the baseline workload and count false positives (10-minute automated run instead of the planned 30-minute human routine — documented deviation)
+- [x] Measure CPU, memory, latency, throughput and dropped events with and without the agent
+- [ ] Optional: run a stress test to find where events start dropping (skipped — optional)
+- [x] Fill in the results tables in `docs/test-plan.md`
+- [x] Write `docs/testing.md` and `docs/performance-evaluation.md`
+- [x] Check success criteria SC1 to SC8 honestly (SC4 not met while active, SC7 partial — recorded in the tables)
 
 **Done when:** every success criterion has a measured result recorded, whether met or not.
 
@@ -254,4 +254,5 @@ Add one short line each time you finish something.
 | 2026-12-25 | Phase 0 research notes complete, VM tool chosen (Multipass). Phase 1 complete: VM, tools, repo skeleton, pinned dependencies, CI green. | Reading a pip failure log; why heredoc markers must never be committed inside requirements files |
 | 2026-12-26 | Phase 2 complete: process/`/proc`/syscall study, `strace -c` on `ls` and `cat`, psutil process-list experiment, `docs/linux-fundamentals.md` study draft. | The `ls` step-by-step story (fork → execve → dynamic linker openat → getdents64 → write); why syscall-entry events record `outcome: unknown` |
 | 2026-12-26 | Phase 3 complete: `struct_pointer.c` (gcc -Wall clean), libbpf-bootstrap built + run in VM, real `bpftool prog/map list` captured, `docs/ebpf-fundamentals.md` study draft. | The bootstrap lifecycle (open → load/verify → attach → poll → destroy); `SEC()` names are attach instructions; `__data_loc_filename` offset trick |
-| | | |
+| 2026-12-27 | Phase 7 complete: API + PostgreSQL + Streamlit + Compose, live VM→API E2E (`LG-000013`), `docs/running-the-agent.md`. | `import` inside a function hides a missing dependency until E2E; batch flush must run on the idle loop, not only on the next event |
+| 2026-12-27 | Phase 8 complete: S1–S5 ×10 all 10/10, N1–N7 + baseline 0 alerts/0 drops, perf with/without agent, SC1–SC8 measured honestly (SC4 not met active, SC7 partial), `results/` evidence + `testing.md` + `performance-evaluation.md`; three eval-found FPs fixed (parent-comm race, cron R2, port-0 R4). | Alert counts must use id boundaries when clocks skew; `date -s @$(date +%s)` inside the VM is a no-op — expand on the host; host clock was +4 s vs true UTC (Cloudflare reference); CPU-time pairs beat wall time when steal varies 19–46 % |
