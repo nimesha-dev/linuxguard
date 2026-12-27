@@ -224,6 +224,20 @@ and `dpkg` joined the R2 parent allowlist, with the finding recorded
 in the rule's `false_positives` list. Re-run: 0 alerts. The unit
 test `test_r2_near_miss_shell_from_apt` locks the fix in.
 
+**Phase 7 E2E review (second false positive, documented not fixed):**
+in the live collector→API run (2026-12-27, 215 events, 28 alerts),
+27 of the 28 alerts were **R4 Medium fired by LinuxGuard's own
+collector** — every event batch POSTs to `10.97.0.1:8000`, which is
+outside the port allowlist, and the eBPF hook correctly sees that
+connection. This is classic EDR self-noise: the tool alerting on its
+own management traffic. It is recorded in R4's `false_positives`
+rather than "fixed", because allowlisting port 8000 (or the lab
+gateway IP) for *every* process would weaken the rule for real
+traffic too. A proper fix belongs to Phase 8/9 (exclude the agent's
+own process/PID from network rules, like production EDRs do). The
+S1 evidence from the same run is unaffected: **R1 Medium
+(LG-000013)** for `/tmp/lg_test`.
+
 ## Design notes
 
 * **One R5 per burst.** After firing, a tree's correlation state

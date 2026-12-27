@@ -77,6 +77,7 @@ Each scenario has: objective, harmless action, expected event, expected alert.
 | **Expected event** | `process_exec` with `process.executable = /tmp/lg_test` |
 | **Expected alert** | R1, severity Medium |
 | **Cleanup** | `rm /tmp/lg_test` |
+| **Note** | In `linuxguard-vm`, `/tmp` is **not** a separate mount — it is part of the root ext4 filesystem, whose options do not include `noexec`. Verified 2026-12-26: `cp /bin/true /tmp/lg_exec_test && /tmp/lg_exec_test` executed fine. If a future VM shows `noexec` on `/tmp`, fix it with `sudo mount -o remount,exec /tmp` before running S1. |
 
 ### Scenario S2: Unexpected shell parent (rule R2)
 

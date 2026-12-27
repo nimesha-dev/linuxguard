@@ -31,6 +31,7 @@ Related files in the repository root: [ROADMAP.md](../ROADMAP.md), [SECURITY.md]
 | `file-monitoring.md` (includes the file flag decoding table) | 5 |
 | `network-monitoring.md` | 5 |
 | `detection-rules.md` | 6 |
+| `running-the-agent.md` | 7 |
 
 ## Evaluation and release documents
 

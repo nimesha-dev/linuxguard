@@ -427,3 +427,133 @@ ls; pwd; whoami; python3 --version          # N1/N2: no alerts
 curl https://example.com                     # N5: no alert (443 allowed)
 sudo apt update                             # N7: 0 alerts after rule fix
 ```
+
+---
+
+## Phase 7: Server, database, API and dashboard (2026-12-27)
+
+**Summary:** Closed the loop from kernel event to analyst click.
+Four PostgreSQL tables (`events`, `alerts`, `rules`, `incidents`)
+live as SQLAlchemy models with an Alembic migration `0001` — and a
+test that diffs the migrated schema against the models so the two
+can never silently drift. FastAPI (`server/api/`) authenticates
+every endpoint with `Authorization: Bearer <API_TOKEN>`
+(constant-time compare), ingests collector batches, runs each
+validated event through the Phase 6 detection engine in-process
+(under a lock — the engine keeps pid→ppid state), stores the event
+and any alerts, and serves `GET /events`, `GET /alerts`,
+`GET /alerts/{id}` (with related events joined in),
+`PATCH /alerts/{id}/status`, `GET /statistics`, `GET /rules` and
+incidents CRUD. The Streamlit dashboard (`server/dashboard/`) has
+the six roadmap pages and talks **only** to the API — the
+architecture rule that access control has exactly one place.
+`docker compose up` brings up postgres + api + dashboard; the
+dashboard and API share the token from `.env`. The live E2E from
+the VM collector to the host API is where the project got real:
+215 events stored, R1 fired on `/tmp/lg_test` (`LG-000013`), and I
+PATCHed it to `investigating` — the whole done-when chain in one
+run. Two bugs surfaced and were fixed on the way: the VM venv had
+no `requests` (collector crashed on its first POST with
+`ModuleNotFoundError` — exactly why `agent/requirements.txt` now
+exists with pins), and partial batches only flushed when the
+*next* event arrived, so a quiet VM kept events hostage forever
+(`EventSender.flush_if_due()` now runs from the collector's idle
+select loop, sending within ~1–2 s). One honest finding recorded,
+not hidden: 27 of the 28 alerts were R4 fired by **the collector's
+own POSTs** to port 8000 — classic EDR self-noise, documented in
+R4's `false_positives` and deferred (excluding the agent's own
+process is a Phase 8/9 decision, not a silent rule weakening).
+
+**Self-quiz:**
+
+1. **Why does the dashboard never connect to PostgreSQL directly?**
+   **Answer:** So access control has exactly one place — the API.
+   If the dashboard talked to the database, every page would need
+   its own credentials and validation, and a bug in any page could
+   bypass the token check entirely. With one door, revoking a token
+   or rate-limiting ingestion is a single change, and the same rule
+   will hold when the dashboard moves to another machine.
+
+2. **What does the Alembic drift test actually protect against?**
+   **Answer:** Two sources of truth for the schema — the SQLAlchemy
+   models in code and the migration files — silently disagreeing.
+   I change a model, forget the migration, and `docker compose up`
+   builds tables that don't match what the code expects (or worse,
+   works on my machine where I ran `create_all`). The test runs
+   `alembic upgrade head` on a temp database and compares the
+   resulting columns to `Base.metadata` table-by-table, so CI fails
+   the moment either side changes alone.
+
+3. **The collector crashed with `ModuleNotFoundError: requests`
+   during the first E2E run. Why did it only crash then, and not in
+   the Phase 6 pipeline tests?**
+   **Answer:** `requests` is imported *inside*
+   `EventSender.flush()`, and Phase 6 never used `--server-url` —
+   the pipeline was `collector | detector` over pipes, so the code
+   path that needs HTTP was never executed. Unit tests passed
+   because they mock `requests`. It is a classic integration gap:
+   every component green in isolation, one missing dependency in
+   the wiring. That is exactly what E2E runs are for, and it is why
+   `agent/requirements.txt` pins agent-only dependencies separately
+   from the server's.
+
+4. **Why did I fix the missing-`requests` bug but only *document* the
+   R4 self-noise alerts?**
+   **Answer:** Different categories. A missing dependency is
+   unambiguously broken — there is nothing to weigh, you fix it.
+   The R4 alerts are *correct detections*: the collector really is
+   connecting to a non-allowlisted port, and the rule cannot tell
+   "agent management traffic" from "attacker C2 on port 8000".
+   Allowlisting 8000 for everyone would weaken real detection to
+   silence my own tool, so the honest move is to record it as a
+   known false positive (in the rule and the docs) and fix it
+   properly later by excluding the agent's own process — the way
+   production EDRs do.
+
+5. **The batch flush bug: events printed to stdout but never
+   POSTed. What was the logic error?**
+   **Answer:** `add()` only checked "is the batch due?" when a new
+   event arrived. On a quiet VM — one exec, then silence — no new
+   event ever arrived to trigger the check, so the batch waited
+   indefinitely (until process exit). The fix moves the check to
+   the idle branch of the `select()` loop, which wakes every 0.5 s
+   regardless of traffic: `flush_if_due()` sends a batch once the
+   1 s interval has elapsed. Lesson: time-based conditions need a
+   *timer* to evaluate them, not just the arrival of more work —
+   the same mistake as a cache that only expires on access.
+
+**Demo commands (real outputs in `docs/running-the-agent.md`):**
+
+```bash
+# host: start the stack (needs .env with API_TOKEN)
+docker compose up -d --build
+curl -s http://localhost:8000/health                 # {"status":"ok"}
+
+# host: start the agent in the VM (token from .env)
+TOKEN=$(grep '^API_TOKEN=' .env | cut -d= -f2)
+multipass exec linuxguard-vm -- bash -lc "
+  cd ~/linuxguard; API_TOKEN=$TOKEN PYTHONPATH=\$PWD \
+  nohup ~/lgvenv/bin/python -u -m agent.collector.collector \
+    --server-url http://10.97.0.1:8000 \
+    > /tmp/collector.out 2> /tmp/collector.err & echo \$! > /tmp/collector.pid"
+
+# trigger S1, then (collector still running) query the API
+multipass exec linuxguard-vm -- bash -lc 'bash ~/linuxguard/lab/s1_tmp_exec.sh'
+curl -s -H "Authorization: Bearer $TOKEN" http://localhost:8000/statistics
+curl -s -H "Authorization: Bearer $TOKEN" http://localhost:8000/alerts
+
+# update the alert (same call the Investigation page makes)
+curl -s -X PATCH -H "Authorization: Bearer $TOKEN" \
+  -H 'Content-Type: application/json' -d '{"status":"investigating"}' \
+  http://localhost:8000/alerts/LG-000013/status
+
+# dashboard
+open http://localhost:8501
+
+# stop the agent safely (by PID, never pkill -f)
+multipass exec linuxguard-vm -- bash -lc 'kill $(cat /tmp/collector.pid)'
+
+# tests + rules
+make check                                    # ruff + 79 tests
+make load-rules                               # 5 rules summary
+```

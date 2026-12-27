@@ -16,37 +16,12 @@ streams never mix.
 
 from __future__ import annotations
 
-import json
 import sys
 from pathlib import Path
 
-from pydantic import BaseModel
-
-from agent.collector.schema import (
-    FileDeleteEvent,
-    FileOpenEvent,
-    NetConnectEvent,
-    ProcessExecEvent,
-)
 from server.detection.engine import DetectionEngine
+from server.detection.events import parse_event
 from server.detection.rules import DEFAULT_RULES_DIR, load_rules
-
-_EVENT_MODELS: dict[str, type[BaseModel]] = {
-    "process_exec": ProcessExecEvent,
-    "file_open": FileOpenEvent,
-    "file_delete": FileDeleteEvent,
-    "net_connect": NetConnectEvent,
-}
-
-
-def parse_event(line: str) -> BaseModel:
-    """Dispatch one collector line to the right event model by action."""
-    data = json.loads(line)
-    action = data.get("event", {}).get("action")
-    model = _EVENT_MODELS.get(action)
-    if model is None:
-        raise ValueError(f"unknown event.action: {action!r}")
-    return model.model_validate(data)
 
 
 def main(argv: list[str] | None = None) -> int:

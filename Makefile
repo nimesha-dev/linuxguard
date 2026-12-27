@@ -1,4 +1,4 @@
-.PHONY: help setup lint format test check run-server stop-server run-agent load-rules
+.PHONY: help setup lint format test check run-server stop-server run-agent load-rules db-upgrade
 
 help:  ## Show this help
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  %-14s %s\n", $$1, $$2}'
@@ -21,8 +21,7 @@ test:  ## Run the automated tests
 
 check: lint test  ## Run everything CI runs
 
-run-server:  ## Start API, database and dashboard (needs Phase 7)
-	@test -f docker-compose.yml || (echo "docker-compose.yml is created in Phase 7."; exit 1)
+run-server:  ## Start API, database and dashboard (needs .env with API_TOKEN)
 	docker compose up --build
 
 stop-server:  ## Stop the server containers
@@ -35,3 +34,6 @@ run-agent:  ## Build and run the eBPF agent loader (root + libbpf required, see 
 
 load-rules:  ## Validate the YAML detection rules (Phase 6)
 	python3 -m server.detection --validate-only
+
+db-upgrade:  ## Apply database migrations to DATABASE_URL (Phase 7)
+	python3 -m alembic -c alembic.ini upgrade head

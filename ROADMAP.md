@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Author** | Nimesha Dilrukshi |
-| **Status** | Phase 0-6 complete. Phase 7 (server, database, API, dashboard) next. |
+| **Status** | Phase 0-7 complete. Phase 8 (evaluation) next. |
 | **Last updated** | 2026-12-26 |
 
 ---
@@ -147,16 +147,16 @@
 
 **Goal:** A complete application.
 
-- [ ] Design PostgreSQL tables: `events`, `alerts`, `rules`, `incidents`
-- [ ] Use SQLAlchemy and Alembic migrations
-- [ ] Build FastAPI endpoints with API-token authentication
-- [ ] Connect the collector to the API
-- [ ] Build the Streamlit pages: Overview, Process, File, Network, Alerts, Investigation
-- [ ] Write the `Dockerfile` files and `docker-compose.yml`
-- [ ] Add API tests with pytest
-- [ ] Take dashboard screenshots
+- [x] Design PostgreSQL tables: `events`, `alerts`, `rules`, `incidents` — `server/database/models.py`, migration `0001`
+- [x] Use SQLAlchemy and Alembic migrations — `alembic.ini` + `server/database/alembic/`, `make db-upgrade`, drift test vs metadata
+- [x] Build FastAPI endpoints with API-token authentication — `server/api/` (`POST /events`, `GET /events`, `GET /alerts`, `GET /alerts/{id}`, `PATCH /alerts/{id}/status`, `GET /statistics`, `GET /rules`, `GET/POST /incidents`, `/health`; Bearer `API_TOKEN`)
+- [x] Connect the collector to the API — live E2E 2026-12-27: VM collector → `http://10.97.0.1:8000`, 215 events stored, R1 fired (`LG-000013`), status PATCH verified (fixed along the way: missing `requests` in the VM venv, batch flush now runs on the collector's idle loop)
+- [x] Build the Streamlit pages: Overview, Process, File, Network, Alerts, Investigation — `server/dashboard/` (six pages via `st.navigation`, all data via the API)
+- [x] Write the `Dockerfile` files and `docker-compose.yml` — `server/api/Dockerfile`, `server/dashboard/Dockerfile`, `docker-compose.yml` (postgres + api + dashboard), stack verified live
+- [x] Add API tests with pytest — `tests/test_api.py` + `tests/test_sender.py` (79 tests green)
+- [ ] Take dashboard screenshots — **TODO (user)**: http://localhost:8501 with the compose stack running
 
-**Done when:** `docker compose up` starts the server, the agent sends events, and I can see and update an alert in the dashboard.
+**Done when:** `docker compose up` starts the server, the agent sends events, and I can see and update an alert in the dashboard. ✅ Verified 2026-12-27 (real JSON in `docs/running-the-agent.md`): compose stack up, VM collector sent events, `LG-000013` (R1) visible via `GET /alerts`, updated to `investigating` via `PATCH`, dashboard serves HTTP 200. Known FP documented: the collector's own API POSTs fire R4 (see `docs/detection-rules.md`).
 
 ---
 

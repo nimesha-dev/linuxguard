@@ -217,6 +217,17 @@ class EventSender:
         ):
             self.flush()
 
+    def flush_if_due(self) -> None:
+        """Flush a partial batch once the interval has elapsed.
+
+        Called from the collector's idle loop (every SELECT_TIMEOUT_S)
+        so that sparse event streams — a single exec followed by
+        silence — are still POSTed within ~1-2 s instead of waiting
+        for the next event or process exit.
+        """
+        if self._batch and time.monotonic() - self._last_flush >= BATCH_INTERVAL_S:
+            self.flush()
+
     def flush(self) -> None:
         if not self._batch:
             return
@@ -316,6 +327,12 @@ def main(argv: list[str] | None = None) -> int:
     import os
 
     token = os.environ.get("API_TOKEN")
+    if server_url and not token:
+        print(
+            "collector: warning: --server-url is set but the API_TOKEN "
+            "environment variable is empty; the server will reject events (401)",
+            file=sys.stderr,
+        )
     sender = EventSender(server_url, token) if server_url else None
 
     offset = boot_offset()
@@ -337,6 +354,10 @@ def main(argv: list[str] | None = None) -> int:
         while not exiting:
             ready, _, _ = select.select([stream], [], [], SELECT_TIMEOUT_S)
             if not ready:
+                # select() timed out: flush batches that became due while
+                # no new events arrived (sparse streams, quiet VMs).
+                if sender is not None:
+                    sender.flush_if_due()
                 continue
             line = stream.readline()
             if line == "":  # EOF

@@ -25,3 +25,4 @@ recommended_action: >
 false_positives:
   - "Development servers and local test ports (documented: the S4 lab uses 4444 on purpose)"
   - Applications that use uncommon but legitimate ports
+  - "LinuxGuard's own collector POSTing event batches to the API (lab server 10.97.0.1:8000) — one Medium alert per batch while the agent runs; documented in docs/detection-rules.md (Phase 7 E2E)"

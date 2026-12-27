@@ -1,0 +1,54 @@
+# LinuxGuard server stack (Phase 7): PostgreSQL + FastAPI + Streamlit.
+#
+#   cp .env.example .env    # set a strong API_TOKEN
+#   docker compose up --build
+#
+# The agent stays outside Docker (it needs eBPF kernel access) and
+# points --server-url at http://<host>:8000.
+
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-linuxguard}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-changeme}
+      POSTGRES_DB: ${POSTGRES_DB:-linuxguard_db}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "pg_isready -U ${POSTGRES_USER:-linuxguard} -d ${POSTGRES_DB:-linuxguard_db}",
+        ]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  api:
+    build:
+      context: .
+      dockerfile: server/api/Dockerfile
+    environment:
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-linuxguard}:${POSTGRES_PASSWORD:-changeme}@db:5432/${POSTGRES_DB:-linuxguard_db}
+      API_TOKEN: ${API_TOKEN:?set API_TOKEN in .env}
+    ports:
+      - "8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+
+  dashboard:
+    build:
+      context: .
+      dockerfile: server/dashboard/Dockerfile
+    environment:
+      DASHBOARD_API_URL: http://api:8000
+      API_TOKEN: ${API_TOKEN:?set API_TOKEN in .env}
+    ports:
+      - "8501:8501"
+    depends_on:
+      - api
+
+volumes:
+  pgdata:

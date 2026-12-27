@@ -1,0 +1,6 @@
+# Agent runtime dependencies (collector only).
+# Pinned exact versions (tested on Python 3.14 on the host and in linuxguard-vm).
+# The server has its own dependencies in the repository root requirements.txt.
+
+pydantic==2.14.4
+requests==2.34.2
