@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Author** | Nimesha Dilrukshi |
-| **Status** | Phase 0-8 complete. Phase 9 (polish and release) next. |
+| **Status** | Phase 0-8 complete. Phase 9 (polish and release) in progress — automated items done, manual items (screenshots, video, fresh-VM walkthrough, tag v1.0) pending. |
 | **Last updated** | 2026-12-27 |
 
 ---
@@ -181,13 +181,13 @@
 
 **Goal:** Make the project easy to present.
 
-- [ ] Write the full README: overview, problem, architecture diagram, install, usage, screenshots, results, limitations, future work
-- [ ] Add the `Makefile` shortcuts
-- [ ] Review all docs for clarity and consistency
-- [ ] Record a 3 to 5 minute demo video
-- [ ] Remove secrets and check `.gitignore`
-- [ ] Tag the release `v1.0`
-- [ ] Practise a 2-minute and a 10-minute explanation of the project
+- [x] Write the full README: overview, problem, architecture diagram, install, usage, screenshots, results, limitations, future work (screenshots are placeholders until the images are taken)
+- [x] Add the `Makefile` shortcuts (`vm-sync`, `vm-build`, `alerts`, `stats`, `demo`)
+- [x] Review all docs for clarity and consistency (statuses updated, all `.md` links verified)
+- [ ] Record a 3 to 5 minute demo video — **TODO (user)**
+- [x] Remove secrets and check `.gitignore` (no secrets ever committed; compose uses env substitution with mandatory `API_TOKEN`)
+- [ ] Tag the release `v1.0` — deferred until the fresh-VM walkthrough and screenshots exist
+- [ ] Practise a 2-minute and a 10-minute explanation of the project — **TODO (user)**
 
 **Done when:** a stranger can follow the README on a fresh VM and see the demo scenarios work.
 
@@ -256,3 +256,4 @@ Add one short line each time you finish something.
 | 2026-12-26 | Phase 3 complete: `struct_pointer.c` (gcc -Wall clean), libbpf-bootstrap built + run in VM, real `bpftool prog/map list` captured, `docs/ebpf-fundamentals.md` study draft. | The bootstrap lifecycle (open → load/verify → attach → poll → destroy); `SEC()` names are attach instructions; `__data_loc_filename` offset trick |
 | 2026-12-27 | Phase 7 complete: API + PostgreSQL + Streamlit + Compose, live VM→API E2E (`LG-000013`), `docs/running-the-agent.md`. | `import` inside a function hides a missing dependency until E2E; batch flush must run on the idle loop, not only on the next event |
 | 2026-12-27 | Phase 8 complete: S1–S5 ×10 all 10/10, N1–N7 + baseline 0 alerts/0 drops, perf with/without agent, SC1–SC8 measured honestly (SC4 not met active, SC7 partial), `results/` evidence + `testing.md` + `performance-evaluation.md`; three eval-found FPs fixed (parent-comm race, cron R2, port-0 R4). | Alert counts must use id boundaries when clocks skew; `date -s @$(date +%s)` inside the VM is a no-op — expand on the host; host clock was +4 s vs true UTC (Cloudflare reference); CPU-time pairs beat wall time when steal varies 19–46 % |
+| 2026-12-27 | Phase 9 automated items: full README (problem → results → limitations), `docs/limitations.md`, Makefile shortcuts (`vm-sync`/`vm-build`/`alerts`/`stats`/`demo`), docs status sweep with link check, secrets audit clean. Manual items remain: screenshots, demo video, fresh-VM walkthrough, `v1.0` tag, explanations. | A release README is a contract (overview, problem, architecture, install, usage, results, limitations, future work); `changeme` as a compose default is fine only because `API_TOKEN` is `${API_TOKEN:?}` — fail loud, never ship a default secret |

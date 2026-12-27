@@ -3,8 +3,8 @@
 | | |
 |---|---|
 | **Author** | Nimesha Dilrukshi |
-| **Status** | Draft v0.2 (Phase 0) |
-| **Last updated** | 2026-12-23 |
+| **Status** | Complete — maintained when new terms appear |
+| **Last updated** | 2026-12-27 |
 
 One place for every technical word used in the project. Each document also has its own short glossary, so you can read a document alone. Terms are grouped by topic.
 

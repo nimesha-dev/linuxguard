@@ -1,4 +1,4 @@
-.PHONY: help setup lint format test check run-server stop-server run-agent load-rules db-upgrade
+.PHONY: help setup lint format test check run-server stop-server run-agent load-rules db-upgrade vm-sync vm-build alerts stats demo
 
 help:  ## Show this help
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  %-14s %s\n", $$1, $$2}'
@@ -37,3 +37,25 @@ load-rules:  ## Validate the YAML detection rules (Phase 6)
 
 db-upgrade:  ## Apply database migrations to DATABASE_URL (Phase 7)
 	python3 -m alembic -c alembic.ini upgrade head
+
+vm-sync:  ## Pull latest main inside the Multipass VM
+	multipass exec linuxguard-vm -- bash -lc 'cd ~/linuxguard && git pull --ff-only'
+
+vm-build:  ## Build the eBPF programs and C loader inside the VM
+	multipass exec linuxguard-vm -- bash -lc 'cd ~/linuxguard && make -C agent'
+
+alerts:  ## List alerts from the running API (needs .env with API_TOKEN)
+	@TOKEN=$$(grep '^API_TOKEN=' .env | cut -d= -f2); \
+	curl -sS -H "Authorization: Bearer $$TOKEN" http://localhost:8000/alerts | head -c 4000; echo
+
+stats:  ## Show event/alert statistics from the running API (needs .env)
+	@TOKEN=$$(grep '^API_TOKEN=' .env | cut -d= -f2); \
+	curl -sS -H "Authorization: Bearer $$TOKEN" http://localhost:8000/statistics; echo
+
+demo:  ## Print the demo walkthrough commands (server, collector, S1, alert, dashboard)
+	@echo "1. make run-server                 # API :8000, dashboard :8501"
+	@echo "2. start the collector (README 'Usage' block, or docs/running-the-agent.md)"
+	@echo "3. multipass exec linuxguard-vm -- bash -lc 'bash ~/linuxguard/lab/s1_tmp_exec.sh'"
+	@echo "4. make alerts                     # expect LG-xxxxxx, rule R1, severity medium"
+	@echo "5. open http://localhost:8501      # Overview + Alerts + Investigation pages"
+	@echo "6. multipass exec linuxguard-vm -- bash -lc 'kill \$$(cat /tmp/collector.pid)'"

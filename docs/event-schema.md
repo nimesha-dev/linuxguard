@@ -3,9 +3,9 @@
 | | |
 |---|---|
 | **Author** | Nimesha Dilrukshi |
-| **Schema version** | 1 (draft) |
-| **Status** | Draft v0.2 (Phase 0) |
-| **Last updated** | 2026-12-23 |
+| **Schema version** | 1 (implemented since Phase 4) |
+| **Status** | Complete — implemented in agent and server; changelog entries added as fields landed |
+| **Last updated** | 2026-12-27 |
 
 ---
 

@@ -3,8 +3,8 @@
 | | |
 |---|---|
 | **Author** | Nimesha Dilrukshi |
-| **Status** | Draft v0.2 (Phase 0) |
-| **Last updated** | 2026-12-23 |
+| **Status** | Complete — matches the shipped system (Phase 7 verified the data flow end to end) |
+| **Last updated** | 2026-12-27 |
 
 ---
 

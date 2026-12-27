@@ -4,8 +4,8 @@
 |---|---|
 | **Project** | LinuxGuard, an eBPF-based Linux runtime threat detection system |
 | **Author** | Nimesha Dilrukshi |
-| **Status** | Draft v0.2 (Phase 0) |
-| **Last updated** | 2026-12-23 |
+| **Status** | Complete — ATT&CK verification log still open (my decision, Phase 9) |
+| **Last updated** | 2026-12-27 |
 
 ---
 

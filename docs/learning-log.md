@@ -668,3 +668,110 @@ curl -sI https://www.cloudflare.com | grep -i '^date:'
 ls results/functional results/false-positives results/performance
 make check                     # ruff + format + 88 tests
 ```
+
+---
+
+## Phase 9: Polish and release (2026-12-27)
+
+**Summary:** The phase where the project stops being "my build" and becomes
+"someone else's first five minutes". I rewrote the README from a status board
+into a release document with the full contract — overview, **problem**
+(why runtime detection, why not antivirus), architecture diagram, install,
+usage with real commands, a measured-results table (SC1–SC8 with the two
+misses visible), limitations and future work — and wrote
+`docs/limitations.md` as the single honest list: by-design choices
+(observe-only, one host, five rules), detection gaps (file monitoring only
+covers the lab folder and `/etc/shadow`, R4 allowlists ports not
+destinations, name-based parent allowlists are spoofable), the measured SC4
+miss (17.9 % active CPU) and operational limits (root required, one tested
+kernel, bearer token, no heartbeat). Makefile shortcuts (`vm-sync`,
+`vm-build`, `alerts`, `stats`, `demo`) replace the ad-hoc `multipass exec`
+commands I kept retyping during the evaluation. The docs sweep updated five
+stale "Draft v0.2 (Phase 0)" headers and verified every `.md` link resolves.
+The secrets audit answered one question properly: *has a secret ever been
+committed?* — `git log --all --diff-filter=A` for `.env`/keys found nothing,
+a token-shaped grep across tracked files found nothing, and the one
+`changeme` left in `docker-compose.yml` is a local default for the postgres
+password while `API_TOKEN` is `${API_TOKEN:?set API_TOKEN in .env}` — the
+stack refuses to start without a real token. Deliberately **not** done:
+tagging `v1.0`. The phase's done-when is "a stranger can follow the README
+on a fresh VM", and that walkthrough (plus screenshots and the demo video)
+has not happened yet — a tag now would claim a release that has not been
+shown to work from scratch.
+
+**Self-quiz:**
+
+1. **What are the sections of a release README, and which one was missing
+   before this phase?**
+   **Answer:** Overview, problem statement, architecture diagram, install
+   steps, usage, screenshots, test results, limitations and future work —
+   that list is literally the README row of the definition of done in
+   `scope.md`. The old README had no problem statement (it opened with a
+   status board), no install or usage steps, and its limitations section
+   said "will be repeated here once the project is evaluated" long after
+   the evaluation existed. The rewrite also flipped every "will do" to
+   present tense, because a released project describes what it *does*.
+
+2. **Why does `limitations.md` exist separately from the threat model?**
+   **Answer:** They answer different questions from different chairs. The
+   threat model asks "what would an attacker do to this system and what do
+   we knowingly not stop" — attacker-centric, written in Phase 0. The
+   limitations page asks "what does this build not do, including things we
+   only learned by measuring" — builder-centric, and it carries numbers the
+   threat model never had (17.9 % active CPU, 1104 ms batch-bound latency,
+   +32 % workload overhead, SC7 partial). Overlap is intentional and
+   cross-linked; what would be wrong is *only* having one of them.
+
+3. **The secrets audit found `changeme` in `docker-compose.yml`. Is that a
+   finding, and what made the audit pass anyway?**
+   **Answer:** It is a local-development default for `POSTGRES_PASSWORD`
+   only, overridable from `.env` — not a committed secret, because a
+   secret is a value that grants access *as shipped*. The audit passes on
+   three legs: (1) history — no `.env`, key or cert file was ever added to
+   any commit; (2) content — no token-shaped string in tracked files, and
+   `.env.example` contains only placeholders; (3) fail-loud design —
+   `API_TOKEN` is `${API_TOKEN:?set API_TOKEN in .env}`, so the stack
+   cannot come up with a default token. The rule: defaults may be
+   *insecure-for-local-only* if the thing that actually guards access
+   refuses to run without a real value.
+
+4. **What do `vm-sync` and `vm-build` in the Makefile actually save?**
+   **Answer:** They wrap the two `multipass exec linuxguard-vm -- bash -c
+   'cd ~/linuxguard && ...'` commands I retyped dozens of times during
+   Phases 7–8 (pull the latest commit, rebuild the eBPF programs). A
+   shortcut is worth adding when the same multi-part command appears in
+   three documents *and* in your muscle memory — it becomes the one
+   documented way instead of five slightly different spellings. `alerts`
+   and `stats` do the same for the two `curl` calls with the token-grep
+   preamble, and `demo` prints the walkthrough so the video step list is
+   never invented on the spot.
+
+5. **The evaluation already failed SC4. Why not quietly raise the target to
+   20 % before release?**
+   **Answer:** Because the target's job is to be able to fail. SC4 was
+   chosen *before* any measurement, which is the only time a threshold
+   means anything; changing it after seeing 17.9 % would turn the whole
+   success-criteria table into decoration — next time I could not claim
+   "measured against a pre-declared bar" for any row. The honest release
+   moves the miss into `limitations.md` with the analysis and the fix
+   plan (batch further, cut per-event work), and keeps the table as-is.
+   A documented miss is a result; a redefined target is a cover-up.
+
+**Demo commands (the Phase 9 surface):**
+
+```bash
+make help          # every shortcut with a one-line description
+make demo          # print the 6-step demo walkthrough for the video
+make check         # ruff + format + 88 tests (what CI runs)
+make alerts        # list alerts from the running API (needs .env)
+make stats         # event/alert statistics (needs .env)
+make vm-sync       # git pull --ff-only inside linuxguard-vm
+make vm-build      # make -C agent inside linuxguard-vm (eBPF rebuild)
+
+# release evidence
+grep -c "" docs/limitations.md      # the honest list
+ls results/functional results/false-positives results/performance
+# secrets: prove nothing sensitive was ever added
+git log --all --diff-filter=A --name-only --pretty=format: | sort -u \
+  | grep -E "\.env$|\.pem|\.key$" || echo "no secret files ever added"
+```
