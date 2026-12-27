@@ -1,0 +1,25 @@
+max id before: 152
+=== run 1/10 05:59:52 ===
+S2 done: python3 started /bin/sh (sh -c true)
+=== run 2/10 05:59:53 ===
+S2 done: python3 started /bin/sh (sh -c true)
+=== run 3/10 05:59:54 ===
+S2 done: python3 started /bin/sh (sh -c true)
+=== run 4/10 05:59:55 ===
+S2 done: python3 started /bin/sh (sh -c true)
+=== run 5/10 05:59:56 ===
+S2 done: python3 started /bin/sh (sh -c true)
+=== run 6/10 05:59:57 ===
+S2 done: python3 started /bin/sh (sh -c true)
+=== run 7/10 05:59:58 ===
+S2 done: python3 started /bin/sh (sh -c true)
+=== run 8/10 05:59:59 ===
+S2 done: python3 started /bin/sh (sh -c true)
+=== run 9/10 06:00:00 ===
+S2 done: python3 started /bin/sh (sh -c true)
+=== run 10/10 06:00:02 ===
+S2 done: python3 started /bin/sh (sh -c true)
+=== done: 10 runs ===
+new alerts: 10
+  ('R2', 'high') 10
+ids: ['LG-000023-e22f8012', 'LG-000022-6be65b24', 'LG-000021-c6ed3079', 'LG-000020-3e51bc59', 'LG-000019-5d191759', 'LG-000018-53d9805a', 'LG-000017-c4b156c8', 'LG-000016-10760c59', 'LG-000015-4563d76c', 'LG-000014-cfc16bb9']

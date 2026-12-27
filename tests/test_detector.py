@@ -279,6 +279,12 @@ def test_r4_near_miss_allowed_ports(engine: DetectionEngine, port: int) -> None:
     assert engine.process(make_net(port=port, ip="93.184.216.34")) == []
 
 
+def test_r4_near_miss_port_zero_probe(engine: DetectionEngine) -> None:
+    # Phase 8 finding: glib/fwupd probes connect() to port 0 before the
+    # real :443 socket — not a service connection, must not alert.
+    assert engine.process(make_net(port=0, ip="140.248.130.49")) == []
+
+
 def test_r4_exception_collector_post_does_not_fire(engine: DetectionEngine) -> None:
     # The collector's own batch POST (Phase 7 self-noise): python -> API :8000.
     alerts = engine.process(make_net(name="python", ip="10.97.0.1", port=8000))

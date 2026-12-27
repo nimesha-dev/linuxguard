@@ -1,0 +1,33 @@
+window start 2026-12-27T05:58:14Z
+=== run 1/10 05:58:11 ===
+S1 done: ran /tmp/lg_test (copied from /bin/true)
+=== run 2/10 05:58:12 ===
+S1 done: ran /tmp/lg_test (copied from /bin/true)
+=== run 3/10 05:58:13 ===
+S1 done: ran /tmp/lg_test (copied from /bin/true)
+=== run 4/10 05:58:14 ===
+S1 done: ran /tmp/lg_test (copied from /bin/true)
+=== run 5/10 05:58:15 ===
+S1 done: ran /tmp/lg_test (copied from /bin/true)
+=== run 6/10 05:58:16 ===
+S1 done: ran /tmp/lg_test (copied from /bin/true)
+=== run 7/10 05:58:17 ===
+S1 done: ran /tmp/lg_test (copied from /bin/true)
+=== run 8/10 05:58:18 ===
+S1 done: ran /tmp/lg_test (copied from /bin/true)
+=== run 9/10 05:58:19 ===
+S1 done: ran /tmp/lg_test (copied from /bin/true)
+=== run 10/10 05:58:21 ===
+S1 done: ran /tmp/lg_test (copied from /bin/true)
+=== done: 10 runs ===
+window end 2026-12-27T05:58:28Z
+alerts in window: 6
+  ('R1', 'medium') 6
+ids: ['LG-000011-8d35fb3a', 'LG-000010-9e906cba', 'LG-000009-34899ec4', 'LG-000008-84097029', 'LG-000007-252dcf22', 'LG-000006-6e9150b6']
+
+CORRECTED COUNT (id-boundary; host/VM clock skew ~2-3s invalidated the
+first time-window filter — runs 1-4 fell before the host-side t0):
+max alert id before batch: 140
+new alerts id>140: 10  (LG-000002..LG-000011, ids 141-150)
+rule/severity: R1 medium x10
+verdict: 10/10 PASS

@@ -150,9 +150,12 @@ process reading an ordinary lab file (N6).
 
 ### R4 — Outgoing connection breaks the port allowlist (Medium)
 
-Condition: `destination.port` not in `22, 53, 80, 443`. Attack:
+Condition: `destination.port` not in `0, 22, 53, 80, 443`. Attack:
 `T1071`. (v1 allowlists ports only; destination allowlisting is
-future work — see limitations.)
+future work — see limitations. Port 0 was added in Phase 8: glib
+services such as `fwupd` probe with `connect()` to port 0 before
+their real `:443` socket — strace confirmed the syscall, so the
+capture was right and the probe is simply not service traffic.)
 
 Exception block (Phase 8 prerequisite fix): the rule does **not**
 fire when `process.name` is `python`/`python3`/`linuxguard-loader`
@@ -168,7 +171,9 @@ Real alert (scenario S4):
 ```
 
 Near-misses (pytest + live N5): ports 22/53/80/443 → no alert
-(`curl https://example.com` produced none).
+(`curl https://example.com` produced none); port 0 → no alert
+(Phase 8 fwupd finding above, locked in by
+`test_r4_near_miss_port_zero_probe`).
 
 ### R5 — Several suspicious signals from one process tree (Critical)
 

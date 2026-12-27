@@ -14,7 +14,11 @@ event_action: net_connect
 condition:
   any:
     - field: destination.port
-      not_in: [22, 53, 80, 443]
+      # 0 = port-zero probe (glib/fwupd connectivity checks call
+      # connect() with port 0 before the real :443 socket) — not a
+      # service connection, so it never alerts. Found in the Phase 8
+      # evaluation, 2026-12-27.
+      not_in: [0, 22, 53, 80, 443]
 # Narrow self-noise suppression (Phase 8 prerequisite fix): the agent's
 # own collector POSTs event batches to the API port, which the condition
 # above correctly flags. Only python/loader processes talking to port
@@ -38,3 +42,4 @@ false_positives:
   - "Development servers and local test ports (documented: the S4 lab uses 4444 on purpose)"
   - Applications that use uncommon but legitimate ports
   - "LinuxGuard's own collector POSTing event batches to the API port 8000 (found in the Phase 7 E2E run: 27 self-alerts) — now suppressed by the exceptions block above, not by widening the port allowlist; see docs/detection-rules.md"
+  - "Port-0 UDP probes from glib-based services such as fwupd (found in the Phase 8 evaluation: fwupdmgr refresh produced connect() to port 0 before the real :443 socket) — port 0 is in the not_in list because no service listens there"
