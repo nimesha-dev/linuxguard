@@ -278,8 +278,14 @@ false_positives:
 Why YAML rules are better than hard-coded rules:
 
 - Security analysts can read and edit them without changing code.
-- Rules can be reviewed, tested and versioned separately.
+- Rules can be tested and versioned separately.
 - It matches how real tools such as Sigma and Falco work.
+
+Optional field on single-event rules: `exceptions` — a list of
+condition blocks. If **any** exception matches an event, the rule does
+not fire even when `condition` matches. Used for narrow self-noise
+suppression (example: `rules/r4.yml` exempting the agent's own
+collector POSTs to the API port). Not allowed on the correlation rule.
 
 ---
 

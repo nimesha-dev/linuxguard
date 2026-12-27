@@ -116,9 +116,10 @@ Dashboard: <http://localhost:8501> (HTTP 200 verified).
 
 27 of the 28 alerts were **R4 fired by the collector itself** — each
 batch POST goes to `10.97.0.1:8000`, outside the port allowlist, and
-the eBPF hook correctly sees it. Documented in R4's
-`false_positives` and in `docs/detection-rules.md`; a real fix
-(excluding the agent's own process) is deferred to Phase 8/9.
+the eBPF hook correctly sees it. **Fixed before Phase 8** with a
+narrow `exceptions:` block in `rules/r4.yml` (only
+`python`/`python3`/`linuxguard-loader` → port 8000 exempt; the port
+allowlist unchanged) — see `docs/detection-rules.md`.
 
 ## Stop the collector safely
 

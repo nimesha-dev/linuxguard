@@ -271,6 +271,28 @@ def test_r4_near_miss_allowed_ports(engine: DetectionEngine, port: int) -> None:
     assert engine.process(make_net(port=port, ip="93.184.216.34")) == []
 
 
+def test_r4_exception_collector_post_does_not_fire(engine: DetectionEngine) -> None:
+    # The collector's own batch POST (Phase 7 self-noise): python -> API :8000.
+    alerts = engine.process(make_net(name="python", ip="10.97.0.1", port=8000))
+    assert alerts == []
+
+
+def test_r4_exception_is_narrow_python_unusual_port_still_fires(
+    engine: DetectionEngine,
+) -> None:
+    # Same process name, different port: NOT the collector's API traffic.
+    alerts = engine.process(make_net(name="python", ip="198.51.100.9", port=4444))
+    assert [a.rule_id for a in alerts] == ["R4"]
+
+
+def test_r4_exception_is_narrow_other_process_api_port_still_fires(
+    engine: DetectionEngine,
+) -> None:
+    # Port 8000 but not a python/loader process: still an unusual connection.
+    alerts = engine.process(make_net(name="curl", ip="10.97.0.1", port=8000))
+    assert [a.rule_id for a in alerts] == ["R4"]
+
+
 # --- R5: correlation -------------------------------------------------------
 
 

@@ -153,6 +153,13 @@ Condition: `destination.port` not in `22, 53, 80, 443`. Attack:
 `T1071`. (v1 allowlists ports only; destination allowlisting is
 future work — see limitations.)
 
+Exception block (Phase 8 prerequisite fix): the rule does **not**
+fire when `process.name` is `python`/`python3`/`linuxguard-loader`
+**and** `destination.port` is `8000` — the agent's own collector
+POSTing batches to the LinuxGuard API. This is deliberately narrow:
+a `curl` to port 8000 or a `python` process to any other unusual
+port still fires R4 (locked in by pytest).
+
 Real alert (scenario S4):
 
 ```json
@@ -224,18 +231,23 @@ and `dpkg` joined the R2 parent allowlist, with the finding recorded
 in the rule's `false_positives` list. Re-run: 0 alerts. The unit
 test `test_r2_near_miss_shell_from_apt` locks the fix in.
 
-**Phase 7 E2E review (second false positive, documented not fixed):**
+**Phase 7 E2E review (second false positive, found and fixed):**
 in the live collector→API run (2026-12-27, 215 events, 28 alerts),
 27 of the 28 alerts were **R4 Medium fired by LinuxGuard's own
 collector** — every event batch POSTs to `10.97.0.1:8000`, which is
 outside the port allowlist, and the eBPF hook correctly sees that
 connection. This is classic EDR self-noise: the tool alerting on its
-own management traffic. It is recorded in R4's `false_positives`
-rather than "fixed", because allowlisting port 8000 (or the lab
-gateway IP) for *every* process would weaken the rule for real
-traffic too. A proper fix belongs to Phase 8/9 (exclude the agent's
-own process/PID from network rules, like production EDRs do). The
-S1 evidence from the same run is unaffected: **R1 Medium
+own management traffic. The first response (Phase 7 gate) was to
+document it only, because allowlisting port 8000 for *every*
+process would weaken the rule for real traffic. The Phase 8
+prerequisite fix added a narrow `exceptions:` block to `rules/r4.yml`
+instead: only `python`/`python3`/`linuxguard-loader` processes
+connecting to port 8000 are exempt — the port allowlist itself is
+untouched. Pytest proves both sides: a collector-style connection
+produces no alert, while `curl` to `127.0.0.1:4444` (and `python`
+to any other unusual port) still fires R4. Re-verified live in the
+VM: no R4 storm with the agent running, S4 still fires. The S1
+evidence from the E2E run is unaffected: **R1 Medium
 (LG-000013)** for `/tmp/lg_test`.
 
 ## Design notes

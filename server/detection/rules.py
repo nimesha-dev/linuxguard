@@ -114,6 +114,7 @@ class Rule(BaseModel):
     attack: list[str] = Field(min_length=1)
     event_action: EventAction | None = None
     condition: Condition | None = None
+    exceptions: list[Condition] = []
     severity_overrides: list[SeverityOverride] = []
     correlation: Correlation | None = None
     description_template: str | None = None
@@ -128,6 +129,8 @@ class Rule(BaseModel):
             raise ValueError(
                 f"{self.id}: expected exactly one of (event_action + condition) or (correlation)"
             )
+        if corr and self.exceptions:
+            raise ValueError(f"{self.id}: exceptions are only valid on single-event rules")
         return self
 
 

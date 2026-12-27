@@ -156,7 +156,7 @@
 - [x] Add API tests with pytest — `tests/test_api.py` + `tests/test_sender.py` (79 tests green)
 - [ ] Take dashboard screenshots — **TODO (user)**: http://localhost:8501 with the compose stack running
 
-**Done when:** `docker compose up` starts the server, the agent sends events, and I can see and update an alert in the dashboard. ✅ Verified 2026-12-27 (real JSON in `docs/running-the-agent.md`): compose stack up, VM collector sent events, `LG-000013` (R1) visible via `GET /alerts`, updated to `investigating` via `PATCH`, dashboard serves HTTP 200. Known FP documented: the collector's own API POSTs fire R4 (see `docs/detection-rules.md`).
+**Done when:** `docker compose up` starts the server, the agent sends events, and I can see and update an alert in the dashboard. ✅ Verified 2026-12-27 (real JSON in `docs/running-the-agent.md`): compose stack up, VM collector sent events, `LG-000013` (R1) visible via `GET /alerts`, updated to `investigating` via `PATCH`, dashboard serves HTTP 200. R4 self-noise FP from that run (collector POSTs) was **fixed before Phase 8** with a narrow `exceptions:` block — see `docs/detection-rules.md`.
 
 ---
 

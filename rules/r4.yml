@@ -15,6 +15,18 @@ condition:
   any:
     - field: destination.port
       not_in: [22, 53, 80, 443]
+# Narrow self-noise suppression (Phase 8 prerequisite fix): the agent's
+# own collector POSTs event batches to the API port, which the condition
+# above correctly flags. Only python/loader processes talking to port
+# 8000 (the LinuxGuard API in this lab) are exempt — curl or any other
+# process connecting to 8000, and python connecting to any other
+# unusual port, still fire R4.
+exceptions:
+  - all:
+      - field: process.name
+        in: [python, python3, linuxguard-loader]
+      - field: destination.port
+        equals: 8000
 description_template: >
   Process '{process.name}' (PID {process.pid}) connected to
   {destination.ip}:{destination.port}, which is outside the port
@@ -25,4 +37,4 @@ recommended_action: >
 false_positives:
   - "Development servers and local test ports (documented: the S4 lab uses 4444 on purpose)"
   - Applications that use uncommon but legitimate ports
-  - "LinuxGuard's own collector POSTing event batches to the API (lab server 10.97.0.1:8000) — one Medium alert per batch while the agent runs; documented in docs/detection-rules.md (Phase 7 E2E)"
+  - "LinuxGuard's own collector POSTing event batches to the API port 8000 (found in the Phase 7 E2E run: 27 self-alerts) — now suppressed by the exceptions block above, not by widening the port allowlist; see docs/detection-rules.md"

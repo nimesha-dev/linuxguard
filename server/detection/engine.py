@@ -298,6 +298,11 @@ class DetectionEngine:
             condition = rule.condition
             if condition is None or not evaluate(condition, data):
                 continue
+            # Narrow self-noise suppression: if ANY exception matches,
+            # the rule does not fire (e.g. R4 exempting the collector's
+            # own POSTs to the API port — see rules/r4.yml).
+            if any(evaluate(exc, data) for exc in rule.exceptions):
+                continue
             alert = self._build_alert(rule, event, data)
             alerts.append(alert)
             correlated = self._correlate(rule, alert, data)
