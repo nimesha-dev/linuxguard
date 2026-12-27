@@ -32,6 +32,7 @@ class LoaderExecEvent(BaseModel):
     ppid: int
     uid: int
     comm: str
+    parent_comm: str = ""
     filename: str
     ktime_ns: int = Field(ge=0)
 
@@ -44,6 +45,7 @@ class LoaderFileOpenEvent(BaseModel):
     ppid: int
     uid: int
     comm: str
+    parent_comm: str = ""
     filename: str
     flags: int = Field(ge=0)
     ktime_ns: int = Field(ge=0)
@@ -57,6 +59,7 @@ class LoaderFileDeleteEvent(BaseModel):
     ppid: int
     uid: int
     comm: str
+    parent_comm: str = ""
     filename: str
     ktime_ns: int = Field(ge=0)
 
@@ -74,6 +77,7 @@ class LoaderNetEvent(BaseModel):
     ppid: int
     uid: int
     comm: str
+    parent_comm: str = ""
     af: int
     ip: str
     port: int = Field(ge=0, le=65535)

@@ -143,11 +143,15 @@ static const char *event_type_str(__u32 type)
 static void print_common(const struct linuxguard_event *e, char *comm_esc,
 			 char *filename_esc)
 {
+	char pcomm_esc[TASK_COMM_LEN * 6 + 1];
+
 	json_escape(comm_esc, TASK_COMM_LEN * 6 + 1, e->comm);
+	json_escape(pcomm_esc, TASK_COMM_LEN * 6 + 1, e->parent_comm);
 	json_escape(filename_esc, FILENAME_LEN * 6 + 1, e->filename);
 	printf("{\"event_type\":\"%s\",\"pid\":%u,\"ppid\":%u,\"uid\":%u,"
-	       "\"comm\":\"%s\"",
-	       event_type_str(e->type), e->pid, e->ppid, e->uid, comm_esc);
+	       "\"comm\":\"%s\",\"parent_comm\":\"%s\"",
+	       event_type_str(e->type), e->pid, e->ppid, e->uid, comm_esc,
+	       pcomm_esc);
 }
 
 static int handle_event(void *ctx, void *data, size_t data_sz)

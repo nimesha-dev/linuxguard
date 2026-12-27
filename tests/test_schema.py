@@ -118,6 +118,51 @@ def test_loader_exec_line_passes() -> None:
     assert raw.ktime_ns == 2937008346478
 
 
+def test_loader_exec_line_parent_comm() -> None:
+    # New loader lines carry the parent comm captured at event time.
+    raw = LOADER_ADAPTER.validate_json(
+        '{"event_type":"process_exec","pid":9,"ppid":4,"uid":1000,'
+        '"comm":"sh","parent_comm":"python3","filename":"/bin/sh","ktime_ns":1}'
+    )
+    assert raw.parent_comm == "python3"
+
+
+def test_loader_line_without_parent_comm_defaults_empty() -> None:
+    # Lines from an older loader still parse; parent_comm falls back to /proc.
+    raw = LOADER_ADAPTER.validate_json(EXEC_LINE)
+    assert raw.parent_comm == ""
+
+
+def test_enrich_prefers_event_time_parent_comm(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from agent.collector import collector as coll
+
+    monkeypatch.setattr(coll, "read_proc_comm", lambda pid: "from-proc")
+    raw = LOADER_ADAPTER.validate_json(
+        '{"event_type":"process_exec","pid":9,"ppid":4,"uid":1000,'
+        '"comm":"sh","parent_comm":"python3","filename":"/bin/sh","ktime_ns":1}'
+    )
+    event = coll.enrich_exec(raw, offset=0.0, host="linuxguard-vm")
+    assert event.process.parent is not None
+    assert event.process.parent.name == "python3"
+
+
+def test_enrich_falls_back_to_proc_without_parent_comm(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from agent.collector import collector as coll
+
+    monkeypatch.setattr(coll, "read_proc_comm", lambda pid: "from-proc")
+    raw = LOADER_ADAPTER.validate_json(
+        '{"event_type":"process_exec","pid":9,"ppid":4,"uid":1000,'
+        '"comm":"sh","filename":"/bin/sh","ktime_ns":1}'
+    )
+    event = coll.enrich_exec(raw, offset=0.0, host="linuxguard-vm")
+    assert event.process.parent is not None
+    assert event.process.parent.name == "from-proc"
+
+
 def test_loader_file_open_line_passes() -> None:
     raw = LOADER_ADAPTER.validate_json(FILE_OPEN_LINE)
     assert raw.event_type == "file_open"

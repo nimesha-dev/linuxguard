@@ -58,6 +58,9 @@ int handle_exec(struct trace_event_raw_sched_process_exec *ctx)
 	e->pid = id >> 32; /* tgid = userspace-visible pid */
 	task = (struct task_struct *)bpf_get_current_task();
 	e->ppid = BPF_CORE_READ(task, real_parent, tgid);
+	/* Parent comm at event time: the parent can exit before a
+	 * userspace /proc lookup, which lost R2 alerts under bursts. */
+	BPF_CORE_READ_STR_INTO(&e->parent_comm, task, real_parent, comm);
 	e->uid = (__u32)bpf_get_current_uid_gid(); /* low 32 bits = uid */
 	e->ktime_ns = bpf_ktime_get_ns();
 	bpf_get_current_comm(&e->comm, sizeof(e->comm));

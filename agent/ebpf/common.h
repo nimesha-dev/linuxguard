@@ -38,6 +38,7 @@ struct linuxguard_event {
 	__u32 uid;		  /* real uid */
 	__u64 ktime_ns;		  /* bpf_ktime_get_ns() */
 	char comm[TASK_COMM_LEN];	  /* bpf_get_current_comm() */
+	char parent_comm[TASK_COMM_LEN];	  /* real_parent comm at event time */
 	char filename[FILENAME_LEN];	  /* exec path / file path ("" for net) */
 	__u32 flags;		  /* open(2) flags (file_open only) */
 	__u32 af;		  /* LG_AF_INET / LG_AF_INET6 (net only) */

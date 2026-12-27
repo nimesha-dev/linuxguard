@@ -220,6 +220,14 @@ def test_r2_near_miss_shell_from_apt(engine: DetectionEngine) -> None:
     )
 
 
+def test_r2_near_miss_shell_from_cron(engine: DetectionEngine) -> None:
+    # Phase 8 finding: Ubuntu cron.d jobs legitimately spawn sh
+    # (motd/e2scrub/sysstat; alert LG-000021 seen 2026-12-27)
+    assert (
+        engine.process(make_exec(name="sh", executable="/bin/sh", parent_name="cron", uid=0)) == []
+    )
+
+
 def test_r2_near_miss_unknown_parent(engine: DetectionEngine) -> None:
     # parent already exited -> parent is None -> never alert on unknown data
     assert engine.process(make_exec(name="sh", executable="/bin/sh", parent_name=None)) == []

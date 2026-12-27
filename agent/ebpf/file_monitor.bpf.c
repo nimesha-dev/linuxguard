@@ -110,6 +110,7 @@ static __always_inline void fill_common(struct linuxguard_event *e, __u32 type)
 	e->pid = id >> 32;
 	task = (struct task_struct *)bpf_get_current_task();
 	e->ppid = BPF_CORE_READ(task, real_parent, tgid);
+	BPF_CORE_READ_STR_INTO(&e->parent_comm, task, real_parent, comm);
 	e->uid = (__u32)bpf_get_current_uid_gid();
 	e->ktime_ns = bpf_ktime_get_ns();
 	bpf_get_current_comm(&e->comm, sizeof(e->comm));

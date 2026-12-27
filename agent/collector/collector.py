@@ -144,12 +144,18 @@ def _common(raw: AnyLoaderRaw, offset: float, host: str) -> dict[str, object]:
 
 
 def _process(raw: AnyLoaderRaw) -> dict[str, object]:
-    """process block shared by every enriched event (no executable)."""
+    """process block shared by every enriched event (no executable).
+
+    ``parent_comm`` was captured by the kernel at event time, so a parent
+    that exits before the collector drains the ring buffer still gets a
+    name. ``/proc`` is only a fallback for loader lines without the field.
+    """
+    name = raw.parent_comm or read_proc_comm(raw.ppid)
     return {
         "pid": raw.pid,
         "ppid": raw.ppid,
         "name": raw.comm,
-        "parent": ({"name": name} if (name := read_proc_comm(raw.ppid)) else None),
+        "parent": ({"name": name} if name else None),
     }
 
 

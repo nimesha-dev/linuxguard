@@ -1,0 +1,27 @@
+=== run 1/10 04:33:33 ===
+S1 done: ran /tmp/lg_test (copied from /bin/true)
+=== run 2/10 04:33:34 ===
+S1 done: ran /tmp/lg_test (copied from /bin/true)
+=== run 3/10 04:33:35 ===
+S1 done: ran /tmp/lg_test (copied from /bin/true)
+=== run 4/10 04:33:36 ===
+S1 done: ran /tmp/lg_test (copied from /bin/true)
+=== run 5/10 04:33:38 ===
+S1 done: ran /tmp/lg_test (copied from /bin/true)
+=== run 6/10 04:33:39 ===
+S1 done: ran /tmp/lg_test (copied from /bin/true)
+=== run 7/10 04:33:40 ===
+S1 done: ran /tmp/lg_test (copied from /bin/true)
+=== run 8/10 04:33:41 ===
+S1 done: ran /tmp/lg_test (copied from /bin/true)
+=== run 9/10 04:33:42 ===
+S1 done: ran /tmp/lg_test (copied from /bin/true)
+=== run 10/10 04:33:43 ===
+S1 done: ran /tmp/lg_test (copied from /bin/true)
+=== done: 10 runs ===
+new alerts: 10
+  R1 10
+  sample: LG-000011-21f52246 medium Process 'lg_test' (PID 1343) executed '/tmp/lg_test' from a temporary directory 
+  sample: LG-000010-87acce12 medium Process 'lg_test' (PID 1337) executed '/tmp/lg_test' from a temporary directory 
+  sample: LG-000009-12a4a7fa medium Process 'lg_test' (PID 1331) executed '/tmp/lg_test' from a temporary directory 
+SEV: ['medium']

@@ -108,7 +108,7 @@ Near-misses (pytest + live N4): `/usr/bin/ls`, `/home/ubuntu/bin/tool`
 Condition: `process.name` in `sh/bash/dash` **and**
 `process.parent.name` not in
 `bash, sh, zsh, sshd, systemd, init, login, tmux, screen, apt,
-apt-get, dpkg`. Attack: `T1059.004`.
+apt-get, dpkg, cron, anacron`. Attack: `T1059.004`.
 
 Real alert (scenario S2, `lab/s2_shell_from_service.py` — python3
 stands in for a compromised service):
@@ -118,7 +118,8 @@ stands in for a compromised service):
 ```
 
 Near-misses: shell from `bash` (N3), shell with **unknown** parent
-(`None` → never alert), `python3` started by `cron` (not a shell).
+(`None` → never alert), `python3` started by `cron` (not a shell),
+shell from `cron` (allowlisted after the Phase 8 finding below).
 
 ### R3 — Monitored sensitive file opened (High)
 
@@ -249,6 +250,24 @@ to any other unusual port) still fires R4. Re-verified live in the
 VM: no R4 storm with the agent running, S4 still fires. The S1
 evidence from the E2E run is unaffected: **R1 Medium
 (LG-000013)** for `/tmp/lg_test`.
+
+**Phase 8 evaluation findings (third and fourth, found and fixed):**
+running the S×10 batches surfaced two real problems. First, a
+`cron`-spawned `sh` (Ubuntu's cron.d jobs: motd, e2scrub, sysstat)
+raised **R2 High** (`LG-000021`) — cron is as routine a shell parent
+as apt, so `cron` and `anacron` joined the R2 allowlist, recorded in
+`false_positives` and locked in by
+`test_r2_near_miss_shell_from_cron`. Second, S2 caught only 9 of 10
+runs: the parent name was read from `/proc/<ppid>/comm` **when the
+collector drained the ring buffer**, and a short-lived parent
+(`python3`) had already exited under the burst of ssh-login motd
+events — `parent` came out `None` and R2 (which never alerts on
+unknown data) stayed quiet. The fix moves the capture into the kernel:
+all three BPF programs now read `real_parent->comm` into the event
+at event time (`parent_comm` in `common.h`), the loader prints it,
+and the collector prefers it, keeping the `/proc` lookup only as a
+fallback for old loader lines. Tests: event-time value wins over
+`/proc`, and a line without `parent_comm` still parses.
 
 ## Design notes
 

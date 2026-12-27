@@ -1,0 +1,2 @@
+# commands (S1 x10)
+multipass exec linuxguard-vm -- bash -lc 'cd ~/linuxguard && bash lab/run-S1.sh 10'

@@ -1,0 +1,24 @@
+=== run 1/10 04:34:15 ===
+S2 done: python3 started /bin/sh (sh -c true)
+=== run 2/10 04:34:16 ===
+S2 done: python3 started /bin/sh (sh -c true)
+=== run 3/10 04:34:17 ===
+S2 done: python3 started /bin/sh (sh -c true)
+=== run 4/10 04:34:18 ===
+S2 done: python3 started /bin/sh (sh -c true)
+=== run 5/10 04:34:19 ===
+S2 done: python3 started /bin/sh (sh -c true)
+=== run 6/10 04:34:20 ===
+S2 done: python3 started /bin/sh (sh -c true)
+=== run 7/10 04:34:21 ===
+S2 done: python3 started /bin/sh (sh -c true)
+=== run 8/10 04:34:22 ===
+S2 done: python3 started /bin/sh (sh -c true)
+=== run 9/10 04:34:23 ===
+S2 done: python3 started /bin/sh (sh -c true)
+=== run 10/10 04:34:25 ===
+S2 done: python3 started /bin/sh (sh -c true)
+=== done: 10 runs ===
+new alerts: 9
+  R2 9
+SEV: ['high']

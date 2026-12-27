@@ -19,7 +19,8 @@ condition:
       in: [sh, bash, dash]
     - field: process.parent.name
       not_in:
-        [bash, sh, zsh, sshd, systemd, init, login, tmux, screen, apt, apt-get, dpkg]
+        [bash, sh, zsh, sshd, systemd, init, login, tmux, screen, apt, apt-get, dpkg,
+         cron, anacron]
 description_template: >
   Process '{process.name}' (PID {process.pid}) was started by
   '{process.parent.name}' (PID {process.ppid}), which is not an
@@ -30,3 +31,4 @@ false_positives:
   - Interactive programs that legitimately spawn a shell (terminal emulators, editors with a shell panel)
   - Custom service scripts that wrap shell commands
   - "Package management: apt/apt-get/dpkg spawn sh for sandboxed method calls (seen in the N7 test, 2026-12-26)"
+  - "cron/anacron: Ubuntu's cron.d jobs (motd, e2scrub, sysstat) legitimately spawn sh (seen in the Phase 8 evaluation, 2026-12-27)"

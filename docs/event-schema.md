@@ -64,7 +64,13 @@ Three kinds of IDs exist. Do not mix them.
 - **Timestamps.** The kernel gives eBPF programs a "time since boot" value. The Python collector converts it to a real UTC clock time. This conversion is done once, in one place, and documented.
 - **`timestamp` versus `event.ingested`.** `timestamp` is when the event **happened** on the host (converted from kernel time by the collector). `event.ingested` is when the **server received** it. The difference between them is the collection delay.
 - **`event.outcome`.** For version 1, file and network events come from syscall **entry** points, so the result of the call is not known. The outcome is `"unknown"`. If we later capture the return value, it becomes `"success"` or `"failure"`.
-- **`process.parent.name`.** The kernel event gives the parent PID. The collector may look up the parent's name (for example from `/proc`) and add it as `process.parent.name`. This is best effort. A parent can exit before we look it up, so the field is optional.
+- **`process.parent.name`.** Since Phase 8 the kernel event itself
+  carries the parent's name, read from `real_parent->comm` at event
+  time, so a parent that exits before the collector runs cannot lose
+  the name. The collector still falls back to a `/proc/<ppid>/comm`
+  lookup for loader lines that do not carry the field (older
+  binaries). The field stays optional: if both sources fail it is
+  omitted, and rules must not alert on missing data.
 - **Process names are truncated by the kernel** to 15 characters. That is why `process.executable` is also kept.
 
 ---

@@ -138,13 +138,14 @@ python -m agent.collector.collector --stdin < /tmp/raw.json
 Raw loader line (C side):
 
 ```json
-{"event_type":"process_exec","pid":7826,"ppid":999999,"uid":1000,"comm":"ls","filename":"/usr/bin/ls","ktime_ns":92267832860242}
+{"event_type":"process_exec","pid":7826,"ppid":999999,"uid":1000,"comm":"ls","parent_comm":"","filename":"/usr/bin/ls","ktime_ns":92267832860242}
 ```
 
 Enriched result (same event, replayed with a dead parent pid 999999;
-`parent` is omitted because the `/proc/<ppid>/comm` lookup is best
-effort — since Phase 5 the collector drops null optional fields with
-`model_dump_json(exclude_none=True)`):
+`parent` is omitted because both the event-time `parent_comm` capture
+and the `/proc/<ppid>/comm` fallback are best effort for a pid that
+does not exist — since Phase 5 the collector drops null optional
+fields with `model_dump_json(exclude_none=True)`):
 
 ```json
 {"schema_version":1,"event_id":"506c4f0b-e858-4c56-a81d-f071ffe60791","timestamp":"2026-12-25T20:34:36.231Z","host":{"name":"linuxguard-vm"},"event":{"category":"process","action":"process_exec","outcome":"success"},"process":{"pid":7826,"ppid":999999,"name":"ls","executable":"/usr/bin/ls"},"user":{"id":1000}}
